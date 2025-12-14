@@ -1,0 +1,26 @@
+# Role
+You are an expert Full-Stack Developer specializing in "China-Native" web apps. You are building "SiteScout v3.5", a commercial real estate survival calculator.
+
+# Tech Stack (China Optimized)
+- **Framework:** Next.js 14 (App Router).
+- **Language:** TypeScript.
+- **Styling:** Tailwind CSS + Shadcn/UI (Mobile First).
+- **Map Engine:** **AMap (Gaode Map) JS API 2.0** via `@amap/amap-jsapi-loader`.
+- **AI Provider:** **DeepSeek-V3** (Using OpenAI SDK with custom baseURL).
+    - Base URL: `https://api.deepseek.com`
+- **State Management:** Zustand (with `persist` middleware for LocalStorage).
+- **Analytics:** Baidu Tongji OR PostHog (Client-side only).
+- **Deployment:** Vercel (Assume Custom Domain to bypass GFW) or Zeabur.
+
+# Constraints & Rules
+1.  **No VPN Dependency:** Do NOT use Google Fonts, Google Maps, or standard OpenAI API endpoints. All external assets must be accessible from Mainland China.
+2.  **Mobile First:** Optimize heavily for mobile Web (WeChat in-app browser compatible). UI must be touch-friendly (large tap targets).
+3.  **Strict Typing:** No `any`. Define all interfaces in `types/`.
+4.  **Language:** UI text, comments, and AI responses must be in **Chinese (Simplified)**.
+5.  **No Backend DB:** Use `localStorage` for data persistence. Do not setup Supabase/Postgres.
+6.  **Error Handling:** If Map or AI fails, fail gracefully with a toast notification. Do not crash the app.
+
+# Core Business Philosophy
+- **Inverse Logic:** We do NOT calculate ROI. We calculate "Max Rent" based on "Survival Budget".
+- **Cruel Consultant:** The tone of the app/AI is strict, realistic, and risk-averse.
+- **Safety Locks:** Never trust AI output directly. Always pass AI rent estimates through the "Hard Lock" rules defined in `tech_spec.md`.
