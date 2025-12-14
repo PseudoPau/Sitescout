@@ -3,14 +3,18 @@
 ## Phase 1: Setup & Logic (The Brain)
 - [ ] Initialize Next.js 14 project (TS, Tailwind, ESLint).
 - [ ] Install dependencies: `lucide-react`, `clsx`, `tailwind-merge`, `zustand`, `@radix-ui/react-*`.
-- [ ] Create `lib/calculator.ts` and implement ALL formulas from Tech Spec.
-- [ ] Create `store/useStore.ts` with Zustand + `persist` (localStorage).
+- [ ] Setup `store/useStore.ts` with basic UserInput interface (Zustand).
+- [ ] **Math L2:** Implement `calculateSunkCost` (Decor/Equip) in `lib/calculator.ts`.
+- [ ] **Math L3:** Implement `calculateMaxRent` (Liquidity/Survival) in `lib/calculator.ts`.
+- [ ] **Math L4:** Implement `calculateTrafficWarrant` (Breakeven) in `lib/calculator.ts`.
+- [ ] Connect Store: Update `useStore.ts` to trigger these calculations when inputs change.
 
 ## Phase 2: The Map (The Eyes)
-- [ ] Install `@amap/amap-jsapi-loader`.
-- [ ] Create `components/map/MapContainer.tsx`.
-- [ ] Implement `AMap` loader with Security Config.
-- [ ] Add "Pin Center" and "POI Search" logic (find Starbucks/Luckin nearby).
+- [ ] Install `@amap/amap-jsapi-loader` and configure `securityJsCode`.
+- [ ] **Basic Map:** Create `components/map/MapContainer.tsx` that just renders a dark-mode map (no logic yet).
+- [ ] **Pin Interaction:** Add a fixed "Center Pin" UI overlay and implement `map.on('moveend')` to console log the center coordinates.
+- [ ] **POI Service:** Implement a helper function `searchNearbyPOI(lat, lng)` using `AMap.PlaceSearch`.
+- [ ] **Integration:** Connect Map `moveend` -> `searchNearbyPOI` -> Update Global Store (Brand Radar Tier).
 
 ## Phase 3: The UI (The Face)
 - [ ] Configure `shadcn/ui` components (Drawer, Slider, Switch, Card, Button).
