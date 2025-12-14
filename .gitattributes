@@ -1,0 +1,6 @@
+# 设置通用的文本文件处理规则
+* text=auto eol=lf
+
+# 明确对所有 MJS/JS 文件使用 LF 换行符
+*.mjs text eol=lf
+*.js text eol=lf
