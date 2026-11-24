@@ -5,11 +5,11 @@ export const DEFAULT_SETUP: Setup = {
   profile: "community", fitout: "lean", rentCycle: 3, transferFee: 0,
 };
 export const DEFAULT_DECISION: Decision = { price: 25, staff: 1, marketing: false, extendedHours: false };
-export const MODEL_VERSION = "coffee-v1";
+export const MODEL_VERSION = "coffee-v2";
 const round = (value: number) => Math.round(value);
 export const money = (value: number) => new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 0 }).format(value);
-export const startupCost = (setup: Setup) => (setup.fitout === "lean" ? 58000 : 88000) + setup.transferFee;
-export const depositCost = (setup: Setup) => setup.rent * 2;
+export const startupCost = (setup: Setup) => (setup.startupInvestment ?? (setup.fitout === "lean" ? 58000 : 88000)) + setup.transferFee;
+export const depositCost = (setup: Setup) => setup.rent * (setup.depositMonths ?? 2);
 export const openingCash = (setup: Setup) => setup.budget - startupCost(setup) - depositCost(setup);
 
 export function validateSetup(input: Setup): string[] {
@@ -19,12 +19,23 @@ export function validateSetup(input: Setup): string[] {
     ["rent", 500, 50000, "月租须在 500 至 50000 元之间"],
     ["area", 10, 100, "面积须在 10 至 100 平方米之间"],
     ["ownerHours", 0, 60, "每周守店时间须在 0 至 60 小时之间"],
-    ["dailyDemand", 10, 300, "假设每日需求须在 10 至 300 单之间"],
+    ["dailyDemand", 0, 10000, "假设每日需求须在 0 至 10000 单之间"],
     ["transferFee", 0, 300000, "转让费须在 0 至 30 万元之间"],
   ];
   for (const [key, min, max, label] of fields) {
     const value = input[key];
     if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max) errors.push(label);
+  }
+  const optionalFields: [keyof Setup, number, number, string][] = [
+    ["startupInvestment", 0, 500000, "装修设备投入须在 0 至 50 万元之间"],
+    ["unitMaterialCost", 0, 100, "每单材料成本须在 0 至 100 元之间"],
+    ["employeeWage", 0, 30000, "每位员工月成本须在 0 至 3 万元之间"],
+    ["monthlyOverhead", 0, 50000, "月杂费须在 0 至 5 万元之间"],
+    ["depositMonths", 0, 12, "押金月数须在 0 至 12 之间"],
+  ];
+  for (const [key, min, max, label] of optionalFields) {
+    const value = input[key];
+    if (value !== undefined && (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max)) errors.push(label);
   }
   if (!["community", "office"].includes(input.profile)) errors.push("请选择社区或办公客群情景");
   if (!["lean", "standard"].includes(input.fitout)) errors.push("请选择开店方案");
@@ -70,9 +81,9 @@ export function calculateMonth(run: Run, decision: Decision = run.decision): Mon
   const dailyCapacity = Math.min(spaceLimit, units * (s.fitout === "standard" ? 49 : 40));
   const served = Math.min(demand, round(dailyCapacity * 26));
   const revenue = served * decision.price;
-  const materials = served * 8;
-  const wages = decision.staff * 5600;
-  const overhead = decision.extendedHours ? 2400 : 2000;
+  const materials = round(served * (s.unitMaterialCost ?? 8));
+  const wages = round(decision.staff * (s.employeeWage ?? 5600));
+  const overhead = round((s.monthlyOverhead ?? 2000) + (decision.extendedHours ? 400 : 0));
   const marketing = decision.marketing ? 1600 : 0;
   const rentPaid = (month - 1) % s.rentCycle === 0 ? s.rent * s.rentCycle : 0;
   const operatingSurplus = revenue - materials - wages - overhead - marketing - s.rent - event.extraCost;
@@ -119,5 +130,5 @@ export function reviewLessons(run: Run): string[] {
 }
 
 export function exportReport(run: Run): string {
-  return JSON.stringify({ modelVersion: MODEL_VERSION, warning: "教学模拟，不是收益预测；需求与未来事件为假设。", research: run.research, setup: run.setup, months: run.months, summary: summarize(run) }, null, 2);
+  return JSON.stringify({ modelVersion: MODEL_VERSION, warning: "教学模拟，不是收益预测；需求与未来事件为假设。", research: run.research, conditions: run.conditions ?? null, setup: run.setup, months: run.months, summary: summarize(run) }, null, 2);
 }

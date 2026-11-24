@@ -63,7 +63,7 @@ test("价格影响需求和每单收入，推广和延时各有成本", () => {
   assert.equal(promo.ownerHours,normal.ownerHours+26);assert.equal(promo.overhead,normal.overhead+400);
 });
 test("预算与非有限输入被阻止，不接受不支持的模型参数", () => {
-  for(const bad of [{budget:NaN},{rent:Infinity},{ownerHours:-1},{area:0},{dailyDemand:0},{budget:60000},{rentCycle:2}]){
+  for(const bad of [{budget:NaN},{rent:Infinity},{ownerHours:-1},{area:0},{dailyDemand:-1},{budget:60000},{rentCycle:2}]){
     assert.ok(validateSetup({...DEFAULT_SETUP,...bad} as Setup).length>0);
   }
   assert.throws(()=>calculateMonth(fresh(),{...DEFAULT_DECISION,staff:9} as Decision));

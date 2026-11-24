@@ -43,7 +43,7 @@ export default function LocationMap({ point, onSelect }: MapProps) {
         if (!response.ok) throw new Error("地图配置暂不可用");
         const config: ProviderConfig = await response.json();
         if (!config.mapEnabled) {
-          if (!disposed) setStatus("地图服务尚未配置 · 可以先玩虚构街区");
+          if (!disposed) setStatus("地图服务尚未配置 · 可直接填写候选地址");
           return;
         }
         const api = await loadMap(config);
@@ -66,7 +66,7 @@ export default function LocationMap({ point, onSelect }: MapProps) {
     return () => { disposed = true; owned?.destroy(); mapRef.current = null; markerRef.current = null; };
   }, [attempt]);
   useEffect(() => {
-    if (enabled) {
+    if (enabled && point.lng!==null && point.lat!==null) {
       mapRef.current?.setCenter([point.lng, point.lat]);
       markerRef.current?.setPosition([point.lng, point.lat]);
     }

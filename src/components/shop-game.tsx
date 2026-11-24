@@ -5,12 +5,15 @@ import { Coffee, MapPin, Play, Pause, RotateCcw, Wallet, Users, Clock3, Check, D
 import LocationMap from "./location-map";
 import ShopScene from "./shop-scene";
 import CashChart from "./cash-chart";
+import ConditionsForm from "./conditions-form";
+import OperatingReports from "./operating-reports";
+import { DEFAULT_CONDITIONS, CONDITION_FIELDS, STATUS_LABELS, createManualResearch, demandFromTraffic, validateConditions } from "@/lib/conditions";
 import { DEFAULT_DECISION, DEFAULT_SETUP, depositCost, eventFor, exportReport, isFinished, money, openingCash, reviewLessons, settleMonth, startupCost, summarize, validateSetup } from "@/lib/simulation";
 import { DEMO_RESEARCH } from "@/lib/research";
 import { parseSave, SAVE_KEY } from "@/lib/storage";
-import type { Decision, LocationPoint, Phase, Research, Run, SaveData, Setup } from "@/types/simulation";
+import type { Decision, LocationPoint, Phase, Research, Run, SaveData, Setup, SiteConditions } from "@/types/simulation";
 
-const steps = ["选个地方", "准备开店", "经营一年", "回看这一年"];
+const steps = ["现实选址", "确认信息", "模拟经营", "季报与年报"];
 
 export default function ShopGame() {
   const [phase, setPhase] = useState<Phase>("location");
@@ -21,6 +24,7 @@ export default function ShopGame() {
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
   const [setup, setSetup] = useState<Setup>(DEFAULT_SETUP);
+  const [conditions, setConditions] = useState<SiteConditions>({...DEFAULT_CONDITIONS});
   const [decision, setDecision] = useState<Decision>(DEFAULT_DECISION);
   const [run, setRun] = useState<Run | null>(null);
   const [baseline, setBaseline] = useState<Run | null>(null);
@@ -56,7 +60,10 @@ export default function ShopGame() {
   useEffect(() => {
     if (!run || (phase !== "playing" && phase !== "review")) return;
     const timeout = window.setTimeout(() => {
-      try { localStorage.setItem(SAVE_KEY, JSON.stringify({ version: 1, phase, run: { ...run, decision }, baseline } satisfies SaveData)); }
+      try {
+        const snapshot:SaveData={version:1,phase,run:{...run,decision},baseline};
+        localStorage.setItem(SAVE_KEY,JSON.stringify(snapshot));setSaved(snapshot);
+      }
       catch { setNotice("这次没能保存进度。请保持页面打开，或在复盘中导出记录。"); }
     }, 250);
     return () => clearTimeout(timeout);
@@ -69,8 +76,8 @@ export default function ShopGame() {
       const next = settleMonth(run, decisionRef.current);
       setRun(next); setProgress(0);
       if (isFinished(next)) { setRunning(false); setPhase("review"); }
-      else if ([2, 4, 8, 11].includes(next.months.length)) {
-        setRunning(false); setNotice("先停一小会儿。看看下个月的变化，再决定要不要调整方案。");
+      else if ([3, 6, 9].includes(next.months.length)) {
+        setRunning(false); setNotice("季度报告已生成。看看本季的收入与现金，再决定下一季怎么经营。");
       }
     }, 4000);
     return () => { clearInterval(interval); clearTimeout(timeout); };
@@ -81,7 +88,29 @@ export default function ShopGame() {
   const summary = run ? summarize(run) : null;
   const upcoming = eventFor(Math.min(12, (run?.months.length ?? 0) + 1), setup.profile);
 
-  function changeSetup<K extends keyof Setup>(key: K, value: Setup[K]) { setSetup(s=>({...s,[key]:value})); setErrors([]); }
+  function updateSetup(patch: Partial<Setup>) {
+    setSetup(s=>({...s,...patch})); setErrors([]);
+    const keys=Object.keys(patch);
+    setConditions(c=>({...c,
+      ...(keys.some(k=>["rent","area","rentCycle","depositMonths"].includes(k))?{rentStatus:"assumed" as const}:{}),
+      ...(keys.some(k=>["fitout","startupInvestment","unitMaterialCost","employeeWage","monthlyOverhead","transferFee"].includes(k))?{costStatus:"assumed" as const}:{}),
+    }));
+  }
+  function editAddress(value: string) {
+    const next=createManualResearch(value.trim().length>=2?value:"待确认地址");
+    next.point.name=value;
+    if(value.trim().length<2) next.evidence=[];
+    setResearch(next);setPoint(next.point);setAddress(value);
+    setConditions(c=>({...c,addressStatus:"assumed"}));setErrors([]);
+  }
+  function useManualAddress() {
+    try {
+      const next=createManualResearch(address);
+      setResearch(next);setPoint(next.point);setBaseline(null);setSelectedMapPoint(false);
+      setSetup({...DEFAULT_SETUP});setConditions({...DEFAULT_CONDITIONS,addressStatus:"confirmed"});
+      setErrors([]);setNotice("地址由你提供，尚未联网核验。请继续确认租金、成本与人流依据。");setPhase("setup");
+    } catch(error) {setNotice(error instanceof Error?error.message:"请检查候选地址");}
+  }
   function changeDecision<K extends keyof Decision>(key: K, value: Decision[K]) { setDecision(d=>({...d,[key]:value})); }
 
   async function researchPoint(useAddress: boolean) {
@@ -97,7 +126,7 @@ export default function ShopGame() {
       const value: Research & { error?: string } = await response.json();
       if (!response.ok) throw new Error(value.error || "研究暂时失败");
       if (value.mode !== "live" || !Array.isArray(value.evidence)) throw new Error("收到的研究资料不完整");
-      setResearch(value); setPoint(value.point); setBaseline(null); setSelectedMapPoint(false);
+      setResearch(value); setPoint(value.point); setAddress(value.point.name);setConditions({...DEFAULT_CONDITIONS,addressStatus:"confirmed"}); setBaseline(null); setSelectedMapPoint(false);
       if (value.suggestedProfile) setSetup(s=>({...s,profile:value.suggestedProfile!}));
       setNotice("地点背景已更新。需求、租金和未来销量仍需另外确认。");
     } catch (error) { setNotice(error instanceof Error ? error.message : "网络暂不可用，请稍后重试"); }
@@ -106,24 +135,30 @@ export default function ShopGame() {
 
   function chooseDemo() {
     setResearch(DEMO_RESEARCH); setPoint(DEMO_RESEARCH.point); setSelectedMapPoint(false);
-    setBaseline(null); setNotice(""); setSetup(DEFAULT_SETUP); setPhase("setup");
+    setBaseline(null); setNotice(""); setConditions({...DEFAULT_CONDITIONS});setErrors([]); setSetup({...DEFAULT_SETUP}); setPhase("setup");
   }
   function startRun() {
-    const problems = validateSetup(setup); setErrors(problems);
+    const conditionProblems=validateConditions(conditions,research);
+    if(conditionProblems.length){setErrors(conditionProblems);return;}
+    const effectiveSetup={...setup,dailyDemand:conditions.demandMethod==="traffic"?demandFromTraffic(conditions.dailyFootfall!,conditions.conversionRate):setup.dailyDemand};
+    const problems = validateSetup(effectiveSetup); setErrors(problems);
     if (problems.length) return;
+    setSetup(effectiveSetup);
     const newRun: Run = {
-      id: crypto.randomUUID(), seed: baseline?.seed ?? 7217, setup: { ...setup }, research,
+      id: crypto.randomUUID(), seed: baseline?.seed ?? 7217, setup: effectiveSetup, research, conditions:{...conditions},
       decision: { ...DEFAULT_DECISION }, months: [], startedAt: new Date().toISOString(),
     };
     setRun(newRun); setDecision(DEFAULT_DECISION); setRunning(false); setProgress(0); setLedger(false); setMobileControls(false); setNotice(""); setPhase("playing");
   }
   function resume() {
     if (!saved) return;
+    setConditions(saved.run.conditions??{...DEFAULT_CONDITIONS,addressStatus:saved.run.research.mode==="demo"?"assumed":"confirmed"});
     setRun(saved.run); setSetup(saved.run.setup); setResearch(saved.run.research); setPoint(saved.run.research.point);
     setBaseline(saved.baseline); setDecision(saved.run.decision); setPhase(isFinished(saved.run) ? "review" : "playing"); setNotice("已恢复存档，经营保持暂停。");
   }
   function replay() {
     if (!run) return;
+    setConditions(run.conditions??{...DEFAULT_CONDITIONS,addressStatus:run.research.mode==="demo"?"assumed":"confirmed"});
     setBaseline(run); setSetup({...run.setup}); setRunning(false); setNotice(""); setPhase("setup");
   }
   function advanceOnce() {
@@ -131,6 +166,7 @@ export default function ShopGame() {
     setNotice("");
     const next = settleMonth(run, decision); setRun(next);
     if (isFinished(next)) setPhase("review");
+    else if(next.months.length%3===0) setNotice("第 "+next.months.length/3+" 季度报告已生成，往下查看，再决定下一季怎么经营。");
   }
   function download() {
     if (!run) return;
@@ -156,21 +192,26 @@ export default function ShopGame() {
         <h1>想开的那间店，<br/>先试着<span>经营一年。</span></h1>
         <p className="lead">选一个你心动的位置，把开店的想象放进现实条件里。招人、定价、接待顾客，看看一年后留下了什么。</p>
         <div className="intro-details"><span><Clock3 size={17}/> 12 个月 · 随时暂停</span><span><Coffee size={17}/> 先从咖啡小店开始</span></div>
-        <button className="primary large" onClick={chooseDemo}><Play size={17}/> 先玩一间示例小店</button>
+        <button className="primary large" onClick={()=>document.getElementById("candidate-address")?.focus()}><MapPin size={17}/> 从我的候选铺位开始</button>
+        <button className="text-button demo-entry" onClick={chooseDemo}><Play size={16}/> 先用示例体验流程</button>
         {saved && <button className="resume-button" onClick={resume}><RotateCcw size={16}/> 继续上次的小店 <span>第 {saved.run.months.length} 月</span></button>}
         <div className="intro-foot"><BookOpen size={17}/><p>这里没有稳赚的答案。<br/>你会看见钱的去向，也会看见自己的时间。</p></div>
       </section>
       <section className="location-workspace">
         <div className="section-heading"><div><span className="eyebrow">从你关心的位置开始</span><h2>这间店，开在哪里？</h2></div><MapPin size={22}/></div>
         <form className="search-row" onSubmit={e=>{e.preventDefault();void researchPoint(true);}}>
-          <MapPin size={18}/><input aria-label="候选铺位地址" placeholder="输入城市、街道或完整地址" value={address} onChange={e=>setAddress(e.target.value)} maxLength={120}/>
+          <MapPin size={18}/><input id="candidate-address" aria-label="候选铺位地址" placeholder="输入城市、街道或完整地址" value={address} onChange={e=>setAddress(e.target.value)} maxLength={120}/>
           <button type="submit" disabled={loading}>{loading?"查询中…":"查周边"}</button>
         </form>
+        <button className="secondary full manual-entry" disabled={loading||address.trim().length<2} onClick={useManualAddress}>使用这个地址，手动确认经营条件</button>
+        <p className="field-note">可先查周边，也可直接填写条件。手动地址不会伪造定位或研究结果。</p>
         <LocationMap point={point} onSelect={value=>{setPoint(value);setSelectedMapPoint(true);setNotice("位置已选中，点击研究这个点查看真实周边资料。");}}/>
-        {selectedMapPoint && <button className="secondary full" disabled={loading} onClick={()=>void researchPoint(false)}>{loading?"正在查询周边…":"研究这个点"} · {point.lng.toFixed(4)}, {point.lat.toFixed(4)}</button>}
-        <div className="research-heading"><span className={research.mode==="demo"?"tag":"tag live"}>{research.mode==="demo"?"示例资料 · 未查询真实地点":"真实地点背景"}</span><span>{research.mode==="live"?new Date(research.queriedAt).toLocaleDateString("zh-CN"):"可以不填地址先体验"}</span></div>
-        <div className="evidence-grid">{research.evidence.map((item,i)=><details key={i}><summary><span className={`evidence-icon ${item.kind}`}>{item.kind==="gap"?"?":i+1}</span><span>{item.title}</span><ChevronRight size={15}/></summary><p>{item.detail}</p><small>{item.source}{item.url && <> · <a href={item.url} target="_blank" rel="noreferrer">查看来源</a></>}</small></details>)}</div>
-        {research.mode==="live" && <button className="primary full" disabled={loading || selectedMapPoint} onClick={()=>{setPhase("setup");setErrors([]);}}>用这个地点准备开店</button>}
+        {selectedMapPoint && point.lng!==null && point.lat!==null && <button className="secondary full" disabled={loading} onClick={()=>void researchPoint(false)}>{loading?"正在查询周边…":"研究这个点"} · {point.lng.toFixed(4)}, {point.lat.toFixed(4)}</button>}
+        {research.mode!=="demo"?<>
+          <div className="research-heading"><span className="tag live">{research.mode==="live"?"真实地点背景":"用户提供的地址"}</span><span>{new Date(research.queriedAt).toLocaleDateString("zh-CN")}</span></div>
+          <div className="evidence-grid">{research.evidence.map((item,i)=><details key={i}><summary><span className={`evidence-icon ${item.kind}`}>{item.kind==="gap"?"?":i+1}</span><span>{item.title}</span><ChevronRight size={15}/></summary><p>{item.detail}</p><small>{item.source}{item.url&&<> · <a href={item.url} target="_blank" rel="noreferrer">查看来源</a></>}</small></details>)}</div>
+          {research.mode==="live"&&<button className="primary full" disabled={loading||selectedMapPoint} onClick={()=>{setConditions(c=>({...c,addressStatus:"confirmed"}));setPhase("setup");setErrors([]);}}>用这个地点确认信息</button>}
+        </>:<div className="location-empty">填入现实中看中的铺位，先了解周边，再确认你的开店条件。</div>}
         <p className="fine-print">地点与周边来自研究，未来需求和顾客来自模拟。不会把地图上的店铺数量当作你的销量。</p>
       </section>
     </main>}
@@ -178,30 +219,18 @@ export default function ShopGame() {
     {phase==="setup" && <main className="setup-layout">
       <section className="setup-visual">
         <div className="eyebrow"><MapPin size={15}/>{research.point.name}</div>
-        <h1>{baseline?"这次，换个想法试试。":"先把钱和时间，安排好。"}</h1>
+        <h1>{baseline?"这次，换个想法试试。":"先把现实条件，确认好。"}</h1>
         <ShopScene decision={DEFAULT_DECISION} setup={setup} month={0} active={false}/>
         <div className="funding-strip"><div><span>筹备投入</span><strong>¥{money(startupCost(setup))}</strong></div><div><span>押金占用</span><strong>¥{money(depositCost(setup))}</strong></div><div><span>开门前现金</span><strong className={openingCash(setup)<0?"negative":""}>¥{money(openingCash(setup))}</strong></div></div>
         <div className="advice-note"><Leaf size={19}/><p>{research.suggestions[0]}<br/>设备和装修是投入，押金是占用，留下的现金才用来周转。</p></div>
       </section>
       <section className="setup-form">
-        <div className="section-heading"><h2>你的开店方案</h2><span className="tag">{research.mode==="demo"?"虚构街区":"真实地点 · 模拟需求"}</span></div>
-        <label className="slider-label">准备投入多少钱 <strong>¥{money(setup.budget)}</strong><input type="range" aria-label="启动预算" min="60000" max="300000" step="5000" value={setup.budget} onChange={e=>changeSetup("budget",Number(e.target.value))}/></label>
-        <div className="field-pair"><label>月租金（元）<input type="number" aria-label="月租金" min="500" max="50000" value={setup.rent} onChange={e=>changeSetup("rent",Number(e.target.value))}/></label><label>店铺面积（㎡）<input type="number" aria-label="店铺面积" min="10" max="100" value={setup.area} onChange={e=>changeSetup("area",Number(e.target.value))}/></label></div>
-        <p className="field-note">{research.mode==="demo"?"租金等均为教学假设，可自由修改。":"租金不会从 POI 推断。请用实际报价替换当前假设。"}</p>
-        <label className="slider-label">每周能亲自守店多久 <strong>{setup.ownerHours} 小时</strong><input aria-label="每周守店时间" type="range" min="0" max="60" step="6" value={setup.ownerHours} onChange={e=>changeSetup("ownerHours",Number(e.target.value))}/></label>
-        <p className="field-note">自己顶班也会累。这段时间会计入服务能力与年度复盘。</p>
-        <label>先确认客群情景<select aria-label="客群情景" value={setup.profile} onChange={e=>changeSetup("profile",e.target.value as Setup["profile"])}><option value="community">社区生活</option><option value="office">办公通勤</option></select></label>
-        <p className="field-note">{research.mode==="live"?research.suggestions[0]:"这是模拟的淡旺季节奏，可根据现场观察调整。"}</p>
-        <span className="field-title">先用哪种开店方式</span>
-        <div className="choice-pair">{(["lean","standard"] as const).map(value=><button key={value} className={`fitout-choice ${setup.fitout===value?"selected":""}`} aria-pressed={setup.fitout===value} onClick={()=>changeSetup("fitout",value)}><span>{value==="lean"?"轻装开门":"标准配置"}{setup.fitout===value && <Check size={16}/>}</span><strong>¥{value==="lean"?"58,000":"88,000"}</strong><small>{value==="lean"?"少花启动金，慢一点出杯":"设备更高效，占用更多现金"}</small></button>)}</div>
-        <details className="assumptions"><summary><SlidersHorizontal size={16}/> 需求情景与付款方式 <span>可调整</span></summary>
-          <label className="slider-label">假设每日潜在订单 <strong>{setup.dailyDemand} 单</strong><input aria-label="假设每日需求" type="range" min="10" max="160" step="5" value={setup.dailyDemand} onChange={e=>changeSetup("dailyDemand",Number(e.target.value))}/></label>
-          <p className="field-note">在参考价 25 元下的教学需求，不是实测客流或保证成交量。</p>
-          <label>租金支付<select aria-label="租金支付" value={setup.rentCycle} onChange={e=>changeSetup("rentCycle",Number(e.target.value) as Setup["rentCycle"])}><option value="3">每季预付</option><option value="1">每月支付</option></select></label>
-          <label>转让费（元）<input aria-label="转让费" type="number" min="0" max="300000" value={setup.transferFee} onChange={e=>changeSetup("transferFee",Number(e.target.value))}/></label>
-        </details>
+        <div className="section-heading"><h2>确认这间铺位的经营条件</h2></div>
+        <p className="field-note">不确定的金额可以先试算。请标明依据，报告会保留待确认项。</p>
+        <ConditionsForm setup={setup} conditions={conditions} research={research} onSetup={updateSetup} onConditions={patch=>{setConditions(c=>({...c,...patch}));setErrors([]);}} onAddress={editAddress}/>
+        <div className="conditions-audit">{CONDITION_FIELDS.map(([key,label])=><span key={key}>{label}<b>{research.mode==="demo"?"虚构示例":STATUS_LABELS[conditions[key]]}</b></span>)}</div>
         {errors.length>0 && <ul className="form-errors" role="alert">{errors.map(error=><li key={error}>{error}</li>)}</ul>}
-        <button className="primary full large" onClick={startRun}><Coffee size={18}/> 准备好了，开门营业</button>
+        <button className="primary full large" onClick={startRun}><Coffee size={18}/> 用这些条件开始模拟</button>
         <button className="text-button full" onClick={()=>{setPhase("location");setBaseline(null);}}>返回选点</button>
       </section>
     </main>}
@@ -213,8 +242,9 @@ export default function ShopGame() {
         <ShopScene decision={decision} setup={run.setup} latest={last} month={run.months.length} active={running}/>
         <div className="timeline" aria-label="年度进度">{Array.from({length:12},(_,i)=><span key={i} className={i<run.months.length?"done":i===run.months.length?"now":""}>{i+1}<small>月</small></span>)}</div>
         <progress className="month-progress" value={progress} max="100" aria-label="本月经营进度"/>
-        <div className="playbar"><button className="primary" onClick={()=>{setRunning(r=>!r);setNotice("");}}>{running?<Pause size={17}/>:<Play size={17}/>} {running?"暂停经营":"继续营业"}</button><button className="secondary" disabled={running} onClick={advanceOnce}>推进一个月</button><button className="secondary mobile-controls-trigger" aria-controls="operating-controls" aria-expanded={mobileControls} onClick={()=>setMobileControls(true)}><SlidersHorizontal size={15}/> 经营方案</button><button className="text-button" onClick={()=>setLedger(l=>!l)}><BookOpen size={16}/>{ledger?"收起账本":"看看账本"}</button><span>关键月份会停下来，等你做决定</span></div>
+        <div className="playbar"><button className="primary" onClick={()=>{setRunning(r=>!r);setNotice("");}}>{running?<Pause size={17}/>:<Play size={17}/>} {running?"暂停经营":"继续营业"}</button><button className="secondary" disabled={running} onClick={advanceOnce}>推进一个月</button><button className="secondary mobile-controls-trigger" aria-controls="operating-controls" aria-expanded={mobileControls} onClick={()=>setMobileControls(true)}><SlidersHorizontal size={15}/> 经营方案</button><button className="text-button" onClick={()=>setLedger(l=>!l)}><BookOpen size={16}/>{ledger?"收起账本":"看看账本"}</button><span>每季结束生成报告，再决定下一季怎么经营</span></div>
         {last && <div className="month-receipt"><span>第 {last.month} 月</span><p>完成 <b>{money(last.served)}</b> 单，另有 <b>{money(last.lost)}</b> 单模拟需求未承接。<br/>经营结余 <b>¥{money(last.operatingSurplus)}</b>，现金变化 <b>¥{money(last.cashChange)}</b>{last.rentPaid>last.rentExpense?"，本月预付了季度租金。":"。"}</p></div>}
+        {run.months.length>=3&&<OperatingReports run={run} initial="latest"/>}
         {ledger && <Ledger run={run}/>}
       </section>
       {mobileControls && <button className="control-backdrop" aria-label="关闭经营方案背景" onClick={()=>setMobileControls(false)}/>}
@@ -222,7 +252,7 @@ export default function ShopGame() {
         <div className="event-card"><span className="eyebrow">接下来 · 第 {run.months.length+1} 月</span><h2>{upcoming.title}</h2><p>{upcoming.description}</p><span className="tag">模拟情景</span></div>
         <div className="control-body" id="operating-controls"><div className="section-heading"><h2>怎么经营，由你决定</h2><SlidersHorizontal size={18}/><button className="mobile-sheet-close" aria-label="收起经营方案" onClick={()=>setMobileControls(false)}><X size={19}/></button></div>
           <span className="field-title">一杯咖啡卖多少</span><div className="segmented">{[18,25,32].map(price=><button key={price} aria-label={`售价 ${price} 元`} aria-pressed={decision.price===price} className={decision.price===price?"selected":""} onClick={()=>changeDecision("price",price)}>¥{price}</button>)}</div><p className="field-note">低价有更多需求，也会减少每单留下的钱。</p>
-          <span className="field-title">再雇几个人 <Users size={16}/></span><div className="segmented">{[0,1,2].map(staff=><button key={staff} aria-label={`雇佣 ${staff} 人`} aria-pressed={decision.staff===staff} className={decision.staff===staff?"selected":""} onClick={()=>changeDecision("staff",staff)}>{staff===0?"自己扛":`${staff} 位`}</button>)}</div><p className="field-note">每位雇员 ¥5,600 / 月，老板每周另投入 {setup.ownerHours} 小时。</p>
+          <span className="field-title">再雇几个人 <Users size={16}/></span><div className="segmented">{[0,1,2].map(staff=><button key={staff} aria-label={`雇佣 ${staff} 人`} aria-pressed={decision.staff===staff} className={decision.staff===staff?"selected":""} onClick={()=>changeDecision("staff",staff)}>{staff===0?"自己扛":`${staff} 位`}</button>)}</div><p className="field-note">每位雇员 ¥{money(setup.employeeWage??5600)} / 月，老板每周另投入 {setup.ownerHours} 小时。</p>
           <label className="toggle-row"><span><b>做一点推广</b><small>¥1,600 / 月，模拟需求增加</small></span><input aria-label="做一点推广" type="checkbox" checked={decision.marketing} onChange={e=>changeDecision("marketing",e.target.checked)}/></label>
           <label className="toggle-row"><span><b>晚一点打烊</b><small>多 26 小时 / 月，杂费多 ¥400</small></span><input aria-label="延长营业时间" type="checkbox" checked={decision.extendedHours} onChange={e=>changeDecision("extendedHours",e.target.checked)}/></label>
           <p className="field-note">本月按结算时的方案计算。需求关系是教学假设，非真实经营预测。</p>
@@ -233,11 +263,12 @@ export default function ShopGame() {
 
     {phase==="review" && run && summary && <main className="review-layout">
       <div className="review-intro"><span className="eyebrow">{run.months.length===12?"一年过去了":"这次先停在这里"}</span><h1>{summary.cash<0?"现金先用完了，故事还可以重写。":"你的第一间店，留下了什么？"}</h1><p>{research.point.name} · {run.months.length} 个月的模拟，不代表真实开业结果</p></div>
+      <OperatingReports run={run} initial="total"/>
       <div className="review-metrics"><Metric title="剩余现金" value={`¥${money(summary.cash)}`} note={`另有押金 ¥${money(summary.deposit)} 仍被占用`}/><Metric title="累计经营结余" value={`¥${money(summary.surplus)}`} note={`启动投入 ¥${money(summary.startup)}，未在此扣除`}/><Metric title="启动投入回收差额" value={`¥${money(summary.recovered)}`} note="累计结余减启动投入，非会计净利润"/><Metric title="老板投入" value={`${money(summary.ownerHours)} 小时`} note="未按工资扣除，也不是免费的时间"/></div>
       <div className="review-columns"><div><CashChart run={run} baseline={baseline}/>
         {baseline && <div className="comparison"><RotateCcw size={20}/><div><h3>和上次同一情景相比</h3><p>期末现金 {summary.cash-summarize(baseline).cash>=0?"多":"少"} ¥{money(Math.abs(summary.cash-summarize(baseline).cash))}；完成订单相差 {money(summary.served-summarize(baseline).served)} 单。</p><small>若同时改了筹备、需求或多个决策，差异来自这些条件的共同变化。</small></div></div>}
         <div className="lesson-card"><h2>比结局更值得带走的事</h2>{reviewLessons(run).map((lesson,i)=><div className="lesson" key={lesson}><span>{i+1}</span><p>{lesson}</p></div>)}</div>
-        <details className="ledger-details"><summary>展开完整年度账本</summary><Ledger run={run}/></details>
+        <details className="ledger-details"><summary>展开完整经营账本</summary><Ledger run={run}/></details>
       </div><aside className="review-next"><div className="eyebrow">把一个问题带回现实</div><h2>真开之前，再去看看。</h2><ul><li>问清真实租金、押金与付款日期。</li><li>分工作日、周末和高峰观察目标顾客。</li><li>确认餐饮条件、用电、排水和设备需求。</li><li>确认每周能守店的时间，以及替班安排。</li></ul><p className="field-note">目前需求、价格反应和服务效率尚未经真实店铺校准。</p>
         <button className="primary full" onClick={replay}><RotateCcw size={17}/> 同一情景，再开一次</button><button className="secondary full" onClick={download}><Download size={16}/> 导出经营记录</button><button className="text-button full" onClick={()=>{setPhase("location");setRunning(false);setBaseline(null);}}>看看别的位置</button>
       </aside></div>
