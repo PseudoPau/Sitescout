@@ -1,165 +1,56 @@
-# Technical Specification (CN Edition)
+# 模型与接口说明
 
-## 1. Data Models (Local-First)
-  
+## 架构
 
-```typescript
+Next.js App Router、React、TypeScript；游戏状态与确定性模型在浏览器运行，localStorage 保存单机进度。服务端只负责地图配置与高德研究，不使用数据库。当前没有接入大模型，研究建议由可解释规则生成。
 
-// Persisted in LocalStorage via Zustand
+构建采用 webpack，避免受限环境中的 Turbopack 编译端口问题。standalone 输出用于 Node.js 或容器部署；不能直接以静态托管替代服务端接口。
 
-interface AppState {
+## 教学模型 coffee-v1
 
-  history: UserInput[];
+所有默认值均为未校准的教学参数，不是行业均值。首个示例是假设的社区外带咖啡店。
 
-  currentSettings: UserInput;
+| 参数 | 当前值 |
+| --- | --- |
+| 启动预算 | 150000 元 |
+| 轻装或标准投入 | 58000 或 88000 元，另加实际转让费 |
+| 押金 | 两个月租金，占用资金，不计为经营费用 |
+| 月租 | 4500 元，可改为实际报价 |
+| 老板时间 | 每周 24 小时，可调整 |
+| 基础需求 | 参考价 25 元时每日 40 单潜在订单，可调整 |
+| 营业日 | 每月 26 天 |
+| 材料成本 | 每单 8 元 |
+| 员工 | 每位每月 5600 元，服务投入每周 48 小时 |
+| 杂费 | 每月 2000 元，延时增加 400 元 |
+| 推广 | 每月 1600 元，模拟需求乘 1.17 |
+| 延时 | 每月多投入 26 小时，模拟需求乘 1.13 |
 
-  addHistory: (entry: UserInput) => void;
+需求由基础需求、客群情景的季节变化、固定事件、固定情景扰动、价格反应及经营选择共同形成。价格反应系数为 (25 / 售价) 的 1.9 次方。所有关系用于体验，需要真实样本校准。
 
-  updateSettings: (settings: Partial<UserInput>) => void;
+单人等效每日能力为轻装 40 单或标准 49 单；老板时间折算为等效人力，面积限制最高处理量。完成订单不超过需求和能力；未承接订单是模拟需求缺口，不是实测流失顾客。
 
-  resetSettings: () => void;
+每月先按营业收入扣材料、工资、杂费、推广、当月租金和事件费用，形成经营结余。现金变化等于经营结余加回当月租金、减去实际付租。季付在第 1、4、7、10 月支付三个月，后续月份消耗预付租金。
 
-}
+现金余额 = 总预算 − 启动投入 − 押金 + 累计经营结余 − 未消耗的预付租金。启动投入回收差额 = 累计经营结余 − 启动投入。老板时间单列，不当作免费劳动力。折旧、税费、融资和退出清算尚未独立建模，结果不是会计净利润。
 
-  
+月末现金低于零时显示现金缺口并结束，不默认为用户补充融资；第 12 月之后禁止继续结算。同一 seed 与完整选择序列能够复算；比较多个变动条件时，不能把差异归因为一个因素。
 
-interface UserInput {
+## 研究与来源
 
-  id: string; // UUID v4
+GET /api/config 只返回地图浏览器标识及可用状态，绝不返回 AMAP_WEB_SERVICE_KEY。地图标识通过请求时读取环境变量提供，容器运行时配置不会被构建冻结。
 
-  timestamp: number;
+POST /api/research 接受 address，或高德 GCJ-02 的 lng、lat。校验地址长度、坐标范围、JSON 格式与 2 KiB 请求大小。地址先地理编码，再查询 500 米周边单页最多 25 条；直接选点跳过地理编码。每个外部请求 7 秒超时，客户端整体 20 秒超时。
 
-  // Core Inputs
+研究包含查询时间、范围、来源、部分 POI、缺口及现场核实建议。客群建议来自返回样本中的办公和住宅类型，仅供用户确认情景；不据此推算客流和销量。数据不足也可能返回零条，不能解释为没有竞争。
 
-  businessType: string; // e.g., "咖啡馆"
+当前按实例限 60 次未缓存研究每小时，缓存最多 100 份、10 分钟。多实例共享限流、许可确认与正式费用上限属于上线前事项。
 
-  totalBudget: number; // e.g., 300000
+错误状态：400 输入无效，404 地址无结果，413 请求过长，415 格式不符，429 本实例额度耗尽，503 缺少服务配置，502 外部查询失败。错误不包含密钥或供应商带密钥的请求地址。
 
-  hasTransferFee: boolean; // 20% budget freeze if true
+官方约定见[地理编码](https://lbs.amap.com/api/webservice/guide/api/georegeo)、[周边 POI](https://lbs.amap.com/api/webservice/guide/api-advanced/newpoisearch)和[地图加载](https://lbs.amap.com/api/javascript-api-v2/guide/abc/load)。
 
-  equipmentTier: 'Level1' | 'Level2' | 'Level3' | 'Level4';
+## 状态与保存
 
-  cityTier: number; // 1.2 (Tier 1), 1.0 (Tier 2), 0.6 (Tier 3)
+location → setup → playing → review；可以在 setup 修改筹备，在 playing 暂停与调整经营，在 review 导出 JSON 和同情景重玩。
 
-  // Location Data
-
-  location?: {
-
-    lat: number;
-
-    lng: number;
-
-    address?: string;
-
-    city?: string; // e.g., "Shanghai"
-
-  };
-
-  
-
-  // Advanced Inputs (Defaults provided if user skips)
-
-  area: number;        // Default: 50 (sqm)
-
-  laborCount: number;  // Default: 2 (people)
-
-  ticketPrice: number; // Default: 35 (CNY)
-
-  margin: number;      // Default: 0.65 (65%)
-
-}
-
-
-```
-
-## 2. External Services Implementation
-
-### Map: AMap (Gaode)
-
-- **Library:** `@amap/amap-jsapi-loader`
-    
-- **Security:** Must configure `window._AMapSecurityConfig = { securityJsCode: '...' }` before loading the script.
-    
-- **Plugins:** `AMap.PlaceSearch` (POI), `AMap.Geolocation`, `AMap.Geocoder` (Reverse Geocoding).
-    
-- **Logic:**
-    
-    1. Load Map (Dark Mode / Industrial Style).
-        
-    2. Center Pin is fixed; Map drags under the pin.
-        
-    3. On `dragend`, fetch center coordinates -> Get POIs -> Calculate "Brand Radar".
-        
-
-### AI: DeepSeek-V3
-
-- **Route:** `/api/consult` (Next.js Route Handler).
-    
-- **Client:** `openai` npm package.
-    
-- **Config:** - `baseURL`: `https://api.deepseek.com`
-    
-    - `apiKey`: `process.env.DEEPSEEK_API_KEY`
-        
-- **System Prompt:** "你是一个严厉的商业地产风险评估师..." (Refer to PRD).
-    
-
-## 3. The Math Engine (Strict Formulas)
-
-### Constants (Default Assumptions)
-
-- `BASE_LABOR_COST`: 6000 (CNY/Month per person)
-    
-- `UTILITIES_FACTOR`: 1.3 (Rent covers only ~70% of spatial costs)
-    
-
-### L2: Sunk Cost (沉没成本)
-
-- **Decor:** `(15000 * cityTier) + (input.area * 2000 * cityTier)`
-    
-    - _Correction:_ If `hasTransferFee` is true, Decor cost * 0.3.
-        
-- **Equipment:** - Base: L1=4w, L2=10w, L3=20w, L4=35w.
-    
-- **Defense:**
-    
-    - `TransferBuffer` = TotalBudget * 0.2 (Only if hasTransferFee is true).
-        
-    - `Deposit` = Fixed 30,000.
-        
-
-### L3: Survival (房租红线)
-
-- `Liquidity = TotalBudget - (Decor + Equip + Defense)`
-    
-- `MonthlyLabor` = `input.laborCount * BASE_LABOR_COST`
-    
-- `MaxRentMonth = (Liquidity / 6) - MonthlyLabor` (Assume 6 months runway)
-    
-- `MaxRentPerDay = (MaxRentMonth / 30 / input.area) / UTILITIES_FACTOR`
-    
-    - _Note:_ The result must be clamped: if < 0, return 0 (Bankruptcy).
-        
-
-### L4: Traffic Funnel (流量通缉令)
-
-- `DailyFixedCost = (MaxRentMonth / 30) + (MonthlyLabor / 30) + (Utilities)`
-    
-- `ProfitPerCustomer = input.ticketPrice * input.margin`
-    
-- `NeedPeople = DailyFixedCost / (ProfitPerCustomer * 0.9 * CaptureRate)`
-    
-    - _CaptureRate:_ Tier S=2.5%, Tier A=1.5%, Tier B=0.8%.
-        
-
-## 4. Directory Structure
-
-```
-/app
-  /api/consult       # DeepSeek proxy
-  /components/map    # Gaode Map Container
-  /components/panel  # Budget Input & Result Drawer
-  /lib/calculator.ts # Pure Math Logic
-  /lib/constants.ts  # City tiers, equipment defaults
-  /store/useStore.ts # Zustand State
-```
+存档版本为 1，最多 12 个月、200 KiB。恢复前检查结构、范围并重算账本。localStorage 不可用时提示，但不阻止经营。存档只在本机，不跨设备同步；导出内容带模型版本与模拟标识。
