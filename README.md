@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SiteScout · 小店经营模拟盘
 
-## Getting Started
+把你想开的那间店，先经营一年。
 
-First, run the development server:
+SiteScout 面向想开小店、不会算经营账的初学者。选择一个候选地点，了解周边与开店条件，筹备自己的小店，再通过顾客、排队、用工和现金变化，体验一年经营并重做关键决定。
 
-```bash
+## 产品边界
+
+真实地点提供背景，用户确认租金与预算，明确的模型负责模拟未来。经营结果用于理解条件与取舍，不代表真实收益预测。
+
+首版聚焦一种小店。暂不提供铺源、中介撮合、签约、加盟和多行业经营系统。
+
+## 当前状态
+
+工程从基础脚手架进入首个可玩版本开发。开发顺序、验收条件与未完成事项见[开发计划](docs/development-plan.md)，产品定义见[项目计划书](docs/project-plan.md)。
+
+首版必须连接：选点与研究 → 筹备 → 经营一年 → 复盘 → 同情景重玩。趣味与理解一起验收，不能用报表或连续阅读卡片代替游戏。
+
+## 本地开发
+
+使用 Node.js 22.13 或更新版本，仅使用 npm。
+
+```sh
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+打开 http://localhost:3000 。生产检查使用：
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```sh
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+地图接入与环境配置在实现阶段更新至本文。未配置外部数据时，只允许明确标识的演示体验，不伪造研究成功。
 
-## Learn More
+## 文档
 
-To learn more about Next.js, take a look at the following resources:
+- [项目计划书](docs/project-plan.md)：定位、体验、数据边界和完成标准。
+- [开发计划](docs/development-plan.md)：优先级、依赖、交付与验证状态。
+- [模型与接口](docs/tech_spec.md)：实现时的计算口径和服务约定。
+- [进度记录](docs/progress.md)：已验证结果与实际阻塞。
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 许可
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+尚未指定开源许可证。第三方产品仅作为设计参考，不复制其素材或代码。

@@ -1,12 +1,3 @@
-[System Context Injection] I am building "SiteScout" (CN Edition). 
-Tech Stack: Next.js 14 (App Router), Tailwind, AMap (Gaode), DeepSeek, Zustand (Local-First). Rules:
+# 继续开发
 
-No Backend (LocalStorage only).
-
-No VPN assets (Google Fonts/Maps prohibited).
-
-Use Chinese (Simplified) for UI.
-
-Strictly follow #file:docs/tech_spec.md for math logic.
-
-Security: Do not output commands deleting files without asking.
+先读 README.md、docs/development-plan.md 和 docs/progress.md，再核对当前代码与 Git 状态。产品定义见 docs/project-plan.md，模型与接口见 docs/tech_spec.md。所有数据状态与模拟口径保持一致。
