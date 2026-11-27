@@ -7,16 +7,21 @@ import ShopScene from "./shop-scene";
 import CashChart from "./cash-chart";
 import ConditionsForm from "./conditions-form";
 import OperatingReports from "./operating-reports";
+import GameTitle from "./game-title";
+import GameOpening from "./game-opening";
 import { DEFAULT_CONDITIONS, CONDITION_FIELDS, STATUS_LABELS, createManualResearch, demandFromTraffic, validateConditions } from "@/lib/conditions";
 import { DEFAULT_DECISION, DEFAULT_SETUP, depositCost, eventFor, exportReport, isFinished, money, openingCash, reviewLessons, settleMonth, startupCost, summarize, validateSetup } from "@/lib/simulation";
 import { DEMO_RESEARCH } from "@/lib/research";
-import { parseSave, SAVE_KEY } from "@/lib/storage";
-import type { Decision, LocationPoint, Phase, Research, Run, SaveData, Setup, SiteConditions } from "@/types/simulation";
+import { createOpeningRun, openingReasonLine } from "@/lib/game-opening";
+import { GAME_SAVE_KEY, parseGameSave } from "@/lib/game-storage";
+import type { Decision, LocationPoint, Research, Run, Setup, SiteConditions } from "@/types/simulation";
+import type { GamePhase, GameSaveData, ShopIdentity } from "@/types/game";
 
-const steps = ["现实选址", "确认信息", "模拟经营", "季报与年报"];
+const steps = ["经营一年", "我的店志"];
 
 export default function ShopGame() {
-  const [phase, setPhase] = useState<Phase>("location");
+  const [phase, setPhase] = useState<GamePhase>("title");
+  const [identity, setIdentity] = useState<ShopIdentity | null>(null);
   const [research, setResearch] = useState<Research>(DEMO_RESEARCH);
   const [point, setPoint] = useState<LocationPoint>(DEMO_RESEARCH.point);
   const [selectedMapPoint, setSelectedMapPoint] = useState(false);
@@ -28,7 +33,7 @@ export default function ShopGame() {
   const [decision, setDecision] = useState<Decision>(DEFAULT_DECISION);
   const [run, setRun] = useState<Run | null>(null);
   const [baseline, setBaseline] = useState<Run | null>(null);
-  const [saved, setSaved] = useState<SaveData | null>(null);
+  const [saved, setSaved] = useState<GameSaveData | null>(null);
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState(0);
   const [ledger, setLedger] = useState(false);
@@ -47,27 +52,27 @@ export default function ShopGame() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
     try {
-      const raw = localStorage.getItem(SAVE_KEY);
+      const raw = localStorage.getItem(GAME_SAVE_KEY);
       if (raw) {
-        const parsed = parseSave(raw);
+        const parsed = parseGameSave(raw);
         if (parsed) setSaved(parsed);
-        else setNotice("旧存档无法校验，可以重新开一间店。");
+        else setNotice("这份店铺记录无法校验，可以重新开一间店。");
       }
     } catch { setNotice("浏览器暂不能读取存档，仍可正常体验。"); }
     }, 0);
     return () => clearTimeout(timer);
   }, []);
   useEffect(() => {
-    if (!run || (phase !== "playing" && phase !== "review")) return;
+    if (!run || !identity || (phase !== "playing" && phase !== "review")) return;
     const timeout = window.setTimeout(() => {
       try {
-        const snapshot:SaveData={version:1,phase,run:{...run,decision},baseline};
-        localStorage.setItem(SAVE_KEY,JSON.stringify(snapshot));setSaved(snapshot);
+        const snapshot:GameSaveData={version:2,phase,identity,run:{...run,decision},baseline};
+        localStorage.setItem(GAME_SAVE_KEY,JSON.stringify(snapshot));setSaved(snapshot);
       }
       catch { setNotice("这次没能保存进度。请保持页面打开，或在复盘中导出记录。"); }
     }, 250);
     return () => clearTimeout(timeout);
-  }, [run, decision, phase, baseline]);
+  }, [run, decision, phase, baseline, identity]);
   useEffect(() => {
     if (!running || !run || phase !== "playing") return;
     let elapsed = 0;
@@ -83,7 +88,7 @@ export default function ShopGame() {
     return () => { clearInterval(interval); clearTimeout(timeout); };
   }, [running, run, phase]);
 
-  const phaseIndex = ["location", "setup", "playing", "review"].indexOf(phase);
+  const phaseIndex = ["playing", "review"].indexOf(phase);
   const last = run?.months.at(-1);
   const summary = run ? summarize(run) : null;
   const upcoming = eventFor(Math.min(12, (run?.months.length ?? 0) + 1), setup.profile);
@@ -150,16 +155,23 @@ export default function ShopGame() {
     };
     setRun(newRun); setDecision(DEFAULT_DECISION); setRunning(false); setProgress(0); setLedger(false); setMobileControls(false); setNotice(""); setPhase("playing");
   }
+  function startStory(nextIdentity: ShopIdentity) {
+    const newRun = createOpeningRun(nextIdentity, crypto.randomUUID(), new Date().toISOString());
+    setIdentity(nextIdentity); setRun(newRun); setSetup(newRun.setup); setResearch(newRun.research); setPoint(newRun.research.point);
+    setDecision(newRun.decision); setConditions({...DEFAULT_CONDITIONS}); setBaseline(null); setRunning(false); setProgress(0);
+    setLedger(false); setMobileControls(false); setErrors([]); setNotice(`「${nextIdentity.name}」开门了。你${openingReasonLine(nextIdentity.reason)}，这一年会给出自己的回答。`); setPhase("playing");
+  }
   function resume() {
     if (!saved) return;
     setConditions(saved.run.conditions??{...DEFAULT_CONDITIONS,addressStatus:saved.run.research.mode==="demo"?"assumed":"confirmed"});
-    setRun(saved.run); setSetup(saved.run.setup); setResearch(saved.run.research); setPoint(saved.run.research.point);
+    setIdentity(saved.identity); setRun(saved.run); setSetup(saved.run.setup); setResearch(saved.run.research); setPoint(saved.run.research.point);
     setBaseline(saved.baseline); setDecision(saved.run.decision); setPhase(isFinished(saved.run) ? "review" : "playing"); setNotice("已恢复存档，经营保持暂停。");
   }
   function replay() {
-    if (!run) return;
-    setConditions(run.conditions??{...DEFAULT_CONDITIONS,addressStatus:run.research.mode==="demo"?"assumed":"confirmed"});
-    setBaseline(run); setSetup({...run.setup}); setRunning(false); setNotice(""); setPhase("setup");
+    if (!run || !identity) return;
+    const next = createOpeningRun(identity, crypto.randomUUID(), new Date().toISOString(), run.seed);
+    setBaseline(run); setRun(next); setSetup(next.setup); setResearch(next.research); setPoint(next.research.point);
+    setDecision(next.decision); setRunning(false); setProgress(0); setLedger(false); setNotice("同样的起点，再试一种经营方法。"); setPhase("playing");
   }
   function advanceOnce() {
     if (!run || running || isFinished(run)) return;
@@ -175,10 +187,13 @@ export default function ShopGame() {
     window.setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
 
+  if (phase === "title") return <div className="game-entry-shell"><GameTitle saved={saved} onNewGame={()=>{setNotice("");setPhase("opening");}} onContinue={resume}/></div>;
+  if (phase === "opening") return <div className="game-entry-shell"><GameOpening onBack={()=>setPhase("title")} onComplete={startStory}/></div>;
+
   return <div className="app-shell">
     <header className="topbar">
-      <button className="brand" aria-label="SiteScout 首页" onClick={()=>{setRunning(false);setPhase("location");setBaseline(null);}}>
-        <span className="brand-mark"><Coffee size={21}/></span><span>SiteScout<span className="brand-sub">开店之前，先玩一年</span></span>
+      <button className="brand" aria-label="SiteScout 标题页" onClick={()=>{setRunning(false);setPhase("title");}}>
+        <span className="brand-mark"><Coffee size={21}/></span><span>SiteScout<span className="brand-sub">开一家不会亏真钱的小店</span></span>
       </button>
       <nav className="journey" aria-label="开店旅程">{steps.map((step,i)=><span key={step} className={i===phaseIndex?"current":i<phaseIndex?"complete":""}><b>{i<phaseIndex?<Check size={12}/>:i+1}</b><span>{step}</span></span>)}</nav>
       <span className="edition"><Leaf size={14}/> 开店模拟盘</span>
@@ -220,7 +235,7 @@ export default function ShopGame() {
       <section className="setup-visual">
         <div className="eyebrow"><MapPin size={15}/>{research.point.name}</div>
         <h1>{baseline?"这次，换个想法试试。":"先把现实条件，确认好。"}</h1>
-        <ShopScene decision={DEFAULT_DECISION} setup={setup} month={0} active={false}/>
+        <ShopScene decision={DEFAULT_DECISION} setup={setup} month={0} active={false} shopName={identity?.name}/>
         <div className="funding-strip"><div><span>筹备投入</span><strong>¥{money(startupCost(setup))}</strong></div><div><span>押金占用</span><strong>¥{money(depositCost(setup))}</strong></div><div><span>开门前现金</span><strong className={openingCash(setup)<0?"negative":""}>¥{money(openingCash(setup))}</strong></div></div>
         <div className="advice-note"><Leaf size={19}/><p>{research.suggestions[0]}<br/>设备和装修是投入，押金是占用，留下的现金才用来周转。</p></div>
       </section>
@@ -237,9 +252,9 @@ export default function ShopGame() {
 
     {phase==="playing" && run && summary && <main className="game-layout">
       <section className="game-main">
-        <div className="game-heading"><div><div className="eyebrow"><MapPin size={14}/>{research.point.name}</div><h1>把日子经营起来。</h1></div><span className="tag">模拟经营 · 第 {run.months.length} / 12 月</span></div>
+        <div className="game-heading"><div><div className="eyebrow"><Coffee size={14}/>{identity?.name ?? "我的小店"}{identity && <small>· {openingReasonLine(identity.reason)}</small>}</div><h1>把日子经营起来。</h1></div><span className="tag">第 {run.months.length} / 12 月</span></div>
         <div className="metrics"><div><Wallet size={18}/><span>手里现金<strong className={summary.cash<20000?"negative":""}>¥{money(summary.cash)}</strong></span></div><div><Leaf size={18}/><span>累计经营结余<strong>¥{money(summary.surplus)}</strong></span></div><div><Clock3 size={18}/><span>老板已投入<strong>{summary.ownerHours} <small>小时</small></strong></span></div></div>
-        <ShopScene decision={decision} setup={run.setup} latest={last} month={run.months.length} active={running}/>
+        <ShopScene decision={decision} setup={run.setup} latest={last} month={run.months.length} active={running} shopName={identity?.name}/>
         <div className="timeline" aria-label="年度进度">{Array.from({length:12},(_,i)=><span key={i} className={i<run.months.length?"done":i===run.months.length?"now":""}>{i+1}<small>月</small></span>)}</div>
         <progress className="month-progress" value={progress} max="100" aria-label="本月经营进度"/>
         <div className="playbar"><button className="primary" onClick={()=>{setRunning(r=>!r);setNotice("");}}>{running?<Pause size={17}/>:<Play size={17}/>} {running?"暂停经营":"继续营业"}</button><button className="secondary" disabled={running} onClick={advanceOnce}>推进一个月</button><button className="secondary mobile-controls-trigger" aria-controls="operating-controls" aria-expanded={mobileControls} onClick={()=>setMobileControls(true)}><SlidersHorizontal size={15}/> 经营方案</button><button className="text-button" onClick={()=>setLedger(l=>!l)}><BookOpen size={16}/>{ledger?"收起账本":"看看账本"}</button><span>每季结束生成报告，再决定下一季怎么经营</span></div>
@@ -262,18 +277,18 @@ export default function ShopGame() {
     </main>}
 
     {phase==="review" && run && summary && <main className="review-layout">
-      <div className="review-intro"><span className="eyebrow">{run.months.length===12?"一年过去了":"这次先停在这里"}</span><h1>{summary.cash<0?"现金先用完了，故事还可以重写。":"你的第一间店，留下了什么？"}</h1><p>{research.point.name} · {run.months.length} 个月的模拟，不代表真实开业结果</p></div>
+      <div className="review-intro"><span className="eyebrow">{run.months.length===12?"一年过去了":"这次先停在这里"}</span><h1>{summary.cash<0?"现金先用完了，这仍是一段完整的店铺故事。":"你的第一间店，留下了什么？"}</h1><p>「{identity?.name ?? "我的小店"}」· 你亲手经营的 {run.months.length} 个月</p></div>
       <OperatingReports run={run} initial="total"/>
       <div className="review-metrics"><Metric title="剩余现金" value={`¥${money(summary.cash)}`} note={`另有押金 ¥${money(summary.deposit)} 仍被占用`}/><Metric title="累计经营结余" value={`¥${money(summary.surplus)}`} note={`启动投入 ¥${money(summary.startup)}，未在此扣除`}/><Metric title="启动投入回收差额" value={`¥${money(summary.recovered)}`} note="累计结余减启动投入，非会计净利润"/><Metric title="老板投入" value={`${money(summary.ownerHours)} 小时`} note="未按工资扣除，也不是免费的时间"/></div>
       <div className="review-columns"><div><CashChart run={run} baseline={baseline}/>
         {baseline && <div className="comparison"><RotateCcw size={20}/><div><h3>和上次同一情景相比</h3><p>期末现金 {summary.cash-summarize(baseline).cash>=0?"多":"少"} ¥{money(Math.abs(summary.cash-summarize(baseline).cash))}；完成订单相差 {money(summary.served-summarize(baseline).served)} 单。</p><small>若同时改了筹备、需求或多个决策，差异来自这些条件的共同变化。</small></div></div>}
         <div className="lesson-card"><h2>比结局更值得带走的事</h2>{reviewLessons(run).map((lesson,i)=><div className="lesson" key={lesson}><span>{i+1}</span><p>{lesson}</p></div>)}</div>
         <details className="ledger-details"><summary>展开完整经营账本</summary><Ledger run={run}/></details>
-      </div><aside className="review-next"><div className="eyebrow">把一个问题带回现实</div><h2>真开之前，再去看看。</h2><ul><li>问清真实租金、押金与付款日期。</li><li>分工作日、周末和高峰观察目标顾客。</li><li>确认餐饮条件、用电、排水和设备需求。</li><li>确认每周能守店的时间，以及替班安排。</li></ul><p className="field-note">目前需求、价格反应和服务效率尚未经真实店铺校准。</p>
-        <button className="primary full" onClick={replay}><RotateCcw size={17}/> 同一情景，再开一次</button><button className="secondary full" onClick={download}><Download size={16}/> 导出经营记录</button><button className="text-button full" onClick={()=>{setPhase("location");setRunning(false);setBaseline(null);}}>看看别的位置</button>
+      </div><aside className="review-next"><div className="eyebrow">这间店留给你的问题</div><h2>下一次，你想换掉什么？</h2><ul><li>少守一点店，生活会不会轻松，也更贵？</li><li>价格变高以后，少一点客人是否反而更好？</li><li>现金紧张时，你愿意放弃店里的哪些坚持？</li><li>如果重来，你还会为同一个理由开店吗？</li></ul><p className="field-note">这是一套半写实的经营模型，用来理解选择的代价，不预测真实收益。</p>
+        <button className="primary full" onClick={replay}><RotateCcw size={17}/> 同一情景，再开一次</button><button className="secondary full" onClick={download}><Download size={16}/> 导出经营记录</button><button className="text-button full" onClick={()=>{setPhase("opening");setRunning(false);setBaseline(null);}}>开一间不同的店</button>
       </aside></div>
     </main>}
-    <footer className="app-footer"><span>SiteScout · 一间小店的经营预演</span><span>真实条件有来源，未来经营是模拟。</span></footer>
+    <footer className="app-footer"><span>SiteScout · 一间小店的人生预演</span><span>半写实经营模型，不预测真实收益。</span></footer>
   </div>;
 }
 

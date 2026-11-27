@@ -14,11 +14,12 @@ function Person({ x, y, color, delay = 0, walking = false }: { x: number; y: num
   </g>;
 }
 
-export default function ShopScene({ decision, setup, latest, month, active }: {
-  decision: Decision; setup: Setup; latest?: MonthResult; month: number; active: boolean;
+export default function ShopScene({ decision, setup, latest, month, active, shopName = "青禾" }: {
+  decision: Decision; setup: Setup; latest?: MonthResult; month: number; active: boolean; shopName?: string;
 }) {
   const workers = decision.staff + (setup.ownerHours > 0 ? 1 : 0);
   const queue = latest ? Math.min(5, Math.ceil(latest.lost / Math.max(1, latest.demand) * 8)) : decision.staff === 0 ? 5 : 2;
+  const signName = shopName.trim().slice(0, 12) || "小店";
   return <div className={`shop-scene ${active ? "is-active" : ""}`}>
     <div className="scene-label"><span className="live-dot" />{active ? "小店营业中" : "你的一间小店"}<span>动画为模拟表达</span></div>
     <svg viewBox="0 0 900 600" role="img" aria-label={`咖啡小店，${workers} 位参与经营，${queue} 人排队；顾客为模拟表达`}>
@@ -43,7 +44,7 @@ export default function ShopScene({ decision, setup, latest, month, active }: {
         <path d="m267 205 118-63v95l-118 63Z" fill="url(#window)" stroke="#6e9278" strokeWidth="5" />
         <path d="m325 174v95m-57-22 117-63" stroke="#e9efda" strokeWidth="4" />
         <path d="m477 143 143 73v32l-143-73Z" fill="#376852" />
-        <text x="524" y="184" transform="rotate(27 524 184)" fontSize="21" letterSpacing="4" fill="#fff4d5">青禾 COFFEE</text>
+        <text x="520" y="183" transform="rotate(27 520 183)" fontSize={signName.length > 7 ? 15 : 20} letterSpacing="2" fill="#fff4d5">{signName}</text>
         <path d="m473 220 141 72v39l-141-72Z" fill="#8ca989" />
         <path d="m481 225 127 65" stroke="#e9efd9" strokeWidth="3" />
         <path d="m441 240 143 74-139 77-144-75Z" fill="#eee2c4" />
