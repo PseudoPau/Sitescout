@@ -1,5 +1,7 @@
 # 模型与接口说明
 
+> 本文记录 `feat/shop-simulation` 已实现的现实铺位原型。新版游戏状态、人物关系、季度快照与结局接口将在 G02–G05 实现时补充；体验定义以[体验框架](experience-framework.md)为准。
+
 ## 架构
 
 Next.js App Router、React、TypeScript；游戏状态与确定性模型在浏览器运行，localStorage 保存单机进度。服务端只负责地图配置与高德研究，不使用数据库。当前没有接入大模型，研究建议由可解释规则生成。
