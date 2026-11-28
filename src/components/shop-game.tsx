@@ -13,7 +13,7 @@ import MonthLoop from "./month-loop";
 import { DEFAULT_CONDITIONS, CONDITION_FIELDS, STATUS_LABELS, createManualResearch, demandFromTraffic, validateConditions } from "@/lib/conditions";
 import { DEFAULT_DECISION, DEFAULT_SETUP, depositCost, exportReport, isFinished, money, openingCash, reviewLessons, settleMonth, startupCost, summarize, validateSetup } from "@/lib/simulation";
 import { DEMO_RESEARCH } from "@/lib/research";
-import { createOpeningRun, openingReasonLine } from "@/lib/game-opening";
+import { createOpeningRun } from "@/lib/game-opening";
 import { GAME_SAVE_KEY, parseGameSave } from "@/lib/game-storage";
 import type { Decision, LocationPoint, Research, Run, Setup, SiteConditions } from "@/types/simulation";
 import type { GamePhase, GameSaveData, MonthStage, ShopIdentity } from "@/types/game";
@@ -130,7 +130,7 @@ export default function ShopGame() {
     const newRun = createOpeningRun(nextIdentity, crypto.randomUUID(), new Date().toISOString());
     setIdentity(nextIdentity); setRun(newRun); setSetup(newRun.setup); setResearch(newRun.research); setPoint(newRun.research.point);
     setDecision(newRun.decision); setConditions({...DEFAULT_CONDITIONS}); setBaseline(null); setMonthStage("plan");
-    setErrors([]); setNotice(`「${nextIdentity.name}」开门了。你${openingReasonLine(nextIdentity.reason)}。`); setPhase("playing");
+    setErrors([]); setNotice(`「${nextIdentity.name}」开门了。先让第一批客人认识你。`); setPhase("playing");
   }
   function resume() {
     if (!saved) return;
@@ -236,7 +236,7 @@ export default function ShopGame() {
         <div className="lesson-card"><h2>比结局更值得带走的事</h2>{reviewLessons(run).map((lesson,i)=><div className="lesson" key={lesson}><span>{i+1}</span><p>{lesson}</p></div>)}</div>
         <details className="ledger-details"><summary>查看季度与年报明细</summary><OperatingReports run={run} initial="total"/></details>
         <details className="ledger-details"><summary>展开完整经营账本</summary><Ledger run={run}/></details>
-      </div><aside className="review-next"><div className="eyebrow">这间店留给你的问题</div><h2>下一次，你想换掉什么？</h2><ul><li>少守一点店，生活会不会轻松，也更贵？</li><li>价格变高以后，少一点客人是否反而更好？</li><li>现金紧张时，你愿意放弃店里的哪些坚持？</li><li>如果重来，你还会为同一个理由开店吗？</li></ul><p className="field-note">这是一套半写实的经营模型，用来理解选择的代价，不预测真实收益。</p>
+      </div><aside className="review-next"><div className="eyebrow">这间店留给你的问题</div><h2>下一次，你想换掉什么？</h2><ul><li>少守一点店，生活会不会轻松，也更贵？</li><li>价格变高以后，少一点客人是否反而更好？</li><li>现金紧张时，你愿意放弃店里的哪些坚持？</li><li>如果重来，你会从哪一步开始改变？</li></ul><p className="field-note">这是一套半写实的经营模型，用来理解选择的代价，不预测真实收益。</p>
         <button className="primary full" onClick={replay}><RotateCcw size={17}/> 同一情景，再开一次</button><button className="secondary full" onClick={download}><Download size={16}/> 导出经营记录</button><button className="text-button full" onClick={()=>{setPhase("opening");setBaseline(null);}}>开一间不同的店</button>
       </aside></div>
     </main>}
