@@ -1,2 +1,3 @@
-import ShopGame from "@/components/shop-game";
-export default function Home() { return <ShopGame/>; }
+import SeriousTool from "@/components/serious-tool";
+
+export default function Home() { return <SeriousTool/>; }
