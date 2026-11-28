@@ -13,6 +13,6 @@ export interface MapProps { point: LocationPoint; onSelect(point: LocationPoint)
 declare global {
   interface Window {
     AMap?: AmapApi;
-    _AMapSecurityConfig?: { securityJsCode: string };
+    _AMapSecurityConfig?: { serviceHost: string };
   }
 }

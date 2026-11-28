@@ -39,7 +39,7 @@ export interface Summary {
   recovered: number; ownerHours: number; served: number; lost: number;
 }
 export interface SaveData { version: 1; phase: Phase; run: Run; baseline: Run | null }
-export interface ProviderConfig { mapEnabled: boolean; researchEnabled: boolean; mapKey?: string; securityCode?: string }
+export interface ProviderConfig { mapEnabled: boolean; researchEnabled: boolean; mapKey?: string }
 export interface AmapPoi { id: string; name: string; address?: string; type?: string; location?: string }
 export interface AmapResponse {
   status: string; info?: string; count?: string; pois?: AmapPoi[];

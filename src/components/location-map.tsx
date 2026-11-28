@@ -9,7 +9,7 @@ function loadMap(config: ProviderConfig): Promise<AmapApi> {
   if (window.AMap) return Promise.resolve(window.AMap);
   if (loading) return loading;
   loading = new Promise<AmapApi>((resolve, reject) => {
-    if (config.securityCode) window._AMapSecurityConfig = { securityJsCode: config.securityCode };
+    window._AMapSecurityConfig = { serviceHost: `${window.location.origin}/_AMapService` };
     const script = document.createElement("script");
     const timer = window.setTimeout(() => reject(new Error("地图加载超时，请稍后重试")), 12000);
     script.src = "https://webapi.amap.com/maps?v=2.0&key=" + encodeURIComponent(config.mapKey ?? "");

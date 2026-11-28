@@ -49,7 +49,7 @@ Next.js App Router、React、TypeScript；游戏状态与确定性模型在浏�
 
 ## 研究与来源
 
-GET /api/config 只返回地图浏览器标识及可用状态，绝不返回 AMAP_WEB_SERVICE_KEY。地图标识通过请求时读取环境变量提供，容器运行时配置不会被构建冻结。
+GET /api/config 只返回地图浏览器标识及可用状态，绝不返回 AMAP_WEB_SERVICE_KEY 或 AMAP_JS_SECURITY_CODE。浏览器在加载地图脚本前把 serviceHost 指向同源 /_AMapService；该代理只转发至高德固定域名，并在服务端附加安全密钥。地图标识通过请求时读取环境变量提供，容器运行时配置不会被构建冻结。
 
 POST /api/research 接受 address，或高德 GCJ-02 的 lng、lat。校验地址长度、坐标范围、JSON 格式与 2 KiB 请求大小。地址先地理编码，再查询 500 米周边单页最多 25 条；直接选点跳过地理编码。每个外部请求 7 秒超时，客户端整体 20 秒超时。
 
