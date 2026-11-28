@@ -4,21 +4,21 @@ import type { Decision, Run, Setup } from "../types/simulation.ts";
 import type { GuestPromise, OpeningOption, OpeningReason, ShopIdentity, TimeCommitment } from "../types/game.ts";
 
 export const REASON_OPTIONS: OpeningOption<OpeningReason>[] = [
-  { value: "belonging", symbol: "⌂", title: "有一个属于自己的地方", description: "想认识附近的人，也想让这间店有你的样子。" },
-  { value: "business", symbol: "↗", title: "证明我能经营好生意", description: "想把账算明白，看看自己能不能做成一门小生意。" },
-  { value: "escape", symbol: "◌", title: "离开现在的生活节奏", description: "想换一种日常，把时间花在看得见、摸得着的事上。" },
+  { value: "belonging", symbol: "⌂", title: "有一个属于自己的地方", description: "让店里有我的样子。" },
+  { value: "business", symbol: "↗", title: "证明我能经营好生意", description: "把一门小生意做明白。" },
+  { value: "escape", symbol: "◌", title: "离开现在的生活节奏", description: "换一种更具体的日常。" },
 ];
 
 export const TIME_OPTIONS: OpeningOption<TimeCommitment>[] = [
-  { value: "hands_on", symbol: "☀", title: "大部分时间亲自守店", description: "每周投入 48 小时，省下人手，也把生活交给小店。" },
-  { value: "side_job", symbol: "◐", title: "保留原工作兼顾", description: "每周来 18 小时，请一位店员照看大部分营业时间。" },
-  { value: "delegate", symbol: "◎", title: "尽早交给员工", description: "每周只来 6 小时，请两位店员维持店里的日常。" },
+  { value: "hands_on", symbol: "☀", title: "大部分时间亲自守店", description: "每周 48 小时 · 不请店员" },
+  { value: "side_job", symbol: "◐", title: "保留原工作兼顾", description: "每周 18 小时 · 请 1 位店员" },
+  { value: "delegate", symbol: "◎", title: "尽早交给员工", description: "每周 6 小时 · 请 2 位店员" },
 ];
 
 export const PROMISE_OPTIONS: OpeningOption<GuestPromise>[] = [
-  { value: "speed", symbol: "≫", title: "出杯快", description: "价格亲切、流程利落，让赶时间的人愿意顺手带一杯。" },
-  { value: "familiarity", symbol: "☺", title: "像熟人一样被记住", description: "记住常客的习惯，让这间店慢慢成为社区的一部分。" },
-  { value: "craft", symbol: "✦", title: "咖啡和细节值得专程来", description: "多投入一些空间和产品，用更高的客单价换取余地。" },
+  { value: "speed", symbol: "≫", title: "出杯快", description: "低价 · 更多需求" },
+  { value: "familiarity", symbol: "☺", title: "像熟人一样被记住", description: "均衡价格 · 社区常客" },
+  { value: "craft", symbol: "✦", title: "咖啡和细节值得专程来", description: "更高投入 · 精品价格" },
 ];
 
 const reasonValues = new Set(REASON_OPTIONS.map(option => option.value));

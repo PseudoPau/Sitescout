@@ -45,8 +45,11 @@ test("新版存档可以恢复，身份或账本被篡改时拒绝", () => {
   const profile = identity();
   const fresh = createOpeningRun(profile, "save-test", "2026-11-27T00:00:00.000Z");
   const run = settleMonth(fresh, fresh.decision);
-  const save = { version: 2, phase: "playing", identity: profile, run, baseline: null };
-  assert.ok(parseGameSave(JSON.stringify(save)));
+  const save = { version: 2, phase: "playing", identity: profile, run, baseline: null, monthStage: "result" };
+  assert.equal(parseGameSave(JSON.stringify(save))?.monthStage, "result");
+  assert.equal(parseGameSave(JSON.stringify({ ...save, monthStage: undefined }))?.monthStage, "plan");
+  assert.equal(parseGameSave(JSON.stringify({ ...save, monthStage: "unknown" })), null);
+  assert.equal(parseGameSave(JSON.stringify({ ...save, run: fresh })), null);
   assert.equal(parseGameSave(JSON.stringify({ ...save, identity: { ...profile, name: "A" } })), null);
   assert.equal(parseGameSave(JSON.stringify({ ...save, run: { ...run, months: [{ ...run.months[0], cash: 999999 }] } })), null);
   assert.equal(parseGameSave(JSON.stringify({ ...save, version: 3 })), null);

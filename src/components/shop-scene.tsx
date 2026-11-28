@@ -21,7 +21,7 @@ export default function ShopScene({ decision, setup, latest, month, active, shop
   const queue = latest ? Math.min(5, Math.ceil(latest.lost / Math.max(1, latest.demand) * 8)) : decision.staff === 0 ? 5 : 2;
   const signName = shopName.trim().slice(0, 12) || "小店";
   return <div className={`shop-scene ${active ? "is-active" : ""}`}>
-    <div className="scene-label"><span className="live-dot" />{active ? "小店营业中" : "你的一间小店"}<span>动画为模拟表达</span></div>
+    <div className="scene-label"><span className="live-dot" />{active ? "小店营业中" : "你的一间小店"}</div>
     <svg viewBox="0 0 900 600" role="img" aria-label={`咖啡小店，${workers} 位参与经营，${queue} 人排队；顾客为模拟表达`}>
       <defs>
         <linearGradient id="ground" x2="0" y2="1"><stop stopColor="#edf0df" /><stop offset="1" stopColor="#d8e3d2" /></linearGradient>
