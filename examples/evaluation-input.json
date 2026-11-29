@@ -1,0 +1,11 @@
+{
+  "location": "上海市静安区南京西路",
+  "businessType": "社区咖啡店",
+  "monthlyRent": 22000,
+  "areaSqm": 42,
+  "totalBudget": 480000,
+  "ticketPrice": 28,
+  "grossMargin": 0.67,
+  "staffCount": 2,
+  "expectedDailyUnits": 105
+}

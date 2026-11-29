@@ -1,0 +1,8 @@
+interface:
+  display_name: "SiteScout 小店压力测试"
+  short_description: "用透明模型判断候选铺位的生存条件和核验重点"
+  brand_color: "#155E75"
+  default_prompt: "Use $sitescout to evaluate this candidate shop with one verdict, three survival numbers, and one verification action."
+
+policy:
+  allow_implicit_invocation: true
