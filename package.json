@@ -1,12 +1,16 @@
 {
-  "name": "v3",
+  "name": "sitescout",
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "skill:validate": "python3 /Users/zhwei/.codex/skills/.system/skill-creator/scripts/quick_validate.py skills/sitescout",
+    "skill:evaluate": "node --experimental-strip-types skills/sitescout/scripts/evaluate.ts"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.2.4",
@@ -27,5 +31,9 @@
     "eslint-config-next": "16.0.10",
     "tailwindcss": "^4",
     "typescript": "^5"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
   }
 }
