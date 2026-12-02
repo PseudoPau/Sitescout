@@ -1,33 +1,11 @@
-# Role
-You are an expert Full-Stack Developer specializing in "China-Native" web apps. You are building "SiteScout v3.5", a commercial real estate survival calculator.
+# SiteScout 当前开发约定
 
-# Tech Stack (China Optimized)
-- **Framework:** Next.js 14 (App Router).
-- **Language:** TypeScript.
-- **Styling:** Tailwind CSS + Shadcn/UI (Mobile First).
-- **Map Engine:** **AMap (Gaode Map) JS API 2.0** via `@amap/amap-jsapi-loader`.
-- **AI Provider:** **DeepSeek-V3** (Using OpenAI SDK with custom baseURL).
-    - Base URL: `https://api.deepseek.com`
-- **State Management:** Zustand (with `persist` middleware for LocalStorage).
-- **Analytics:** Baidu Tongji OR PostHog (Client-side only).
-- **Deployment:** Vercel (Assume Custom Domain to bypass GFW) or Zeabur.
-- **Package Manager:** **npm** (Strictly enforced. Do not use yarn or pnpm).
-
-# Constraints & Rules
-1.  **No VPN Dependency:** Do NOT use Google Fonts, Google Maps, or standard OpenAI API endpoints. All external assets must be accessible from Mainland China.
-2.  **Mobile First:** Optimize heavily for mobile Web (WeChat in-app browser compatible). UI must be touch-friendly (large tap targets).
-3.  **Strict Typing:** No `any`. Define all interfaces in `types/`.
-4.  **Language:** UI text, comments, and AI responses must be in **Chinese (Simplified)**.
-5.  **No Backend DB:** Use `localStorage` for data persistence. Do not setup Supabase/Postgres.
-6.  **Error Handling:** If Map or AI fails, fail gracefully with a toast notification. Do not crash the app.
-
-# Security & Safety Constraints (CRITICAL)
-7.  **File System Sandbox:** You are strictly **PROHIBITED** from modifying, reading, or deleting any files outside of the current project directory (`./`). Do not use absolute paths (e.g., `E:/` or `C:/`).
-8.  **Destructive Actions:** You must **ASK for explicit permission** before deleting any file. Prefer renaming (e.g., `_old.ts`) over deleting.
-9.  **Resource Hygiene:** When writing scripts, avoid infinite loops or memory-intensive recursive functions.
-10. **Command Safety:** When suggesting terminal commands, strictly use relative paths. Never suggest commands that touch system directories.
-
-# Core Business Philosophy
-- **Inverse Logic:** We do NOT calculate ROI. We calculate "Max Rent" based on "Survival Budget".
-- **Cruel Consultant:** The tone of the app/AI is strict, realistic, and risk-averse.
-- **Safety Locks:** Never trust AI output directly. Always pass AI rent estimates through the "Hard Lock" rules defined in `tech_spec.md`.
+- 当前目标见 docs/product-plan.md；交互与文案以 docs/experience-guide.md 和用户确认的工作台为准，状态见 docs/release-map-analysis.md。artifacts归档不作为现行需求。
+- Next.js App Router、TypeScript、React、npm；编写代码前遵守AGENTS.md并读本地Next.js文档。高德地图，不依赖Google字体或地图。
+- 当前前端仅src/features/shop，地图适配在src/components/location-map.tsx；不恢复旧review应用、游戏或步骤条。
+- 全屏地图与紧凑报告，改一个条件立即重算；“怎么算的”展开参数，“查看算账表”呈现项目与合计。补资料、比较均可选。
+- 纯页面临时状态，无账号、数据库、跨次保存或分享。
+- 中文短句、平实具体，不用命令式点评或综合评分替代依据。
+- skills/sitescout/scripts为唯一确定性内核，成本默认值明确参考；POI不换算真实客流、销量或收益，不编造报价。
+- 服务端密钥不下发；保留同源代理、输入校验、超时与降级。异步研究绑定铺位和版本，不覆盖手填／报价。
+- 严格类型，不使用any。交付前运行lint、类型检查、测试、生产构建，并走查受影响流程。依赖变化时验证锁文件；不以演示数据关闭真实接口任务。

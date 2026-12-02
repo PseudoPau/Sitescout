@@ -1,22 +1,23 @@
 {
-  "name": "v3",
+  "name": "sitescout",
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "skill:evaluate": "node --experimental-strip-types skills/sitescout/scripts/evaluate.ts",
+    "test:api": "node --experimental-strip-types tests/api-smoke.mjs",
+    "build:demo": "python3 scripts/package-source.py && next build demo --webpack"
   },
   "dependencies": {
-    "@radix-ui/react-slot": "^1.2.4",
-    "clsx": "^2.1.1",
     "lucide-react": "^0.561.0",
-    "next": "16.0.10",
-    "react": "19.2.1",
-    "react-dom": "19.2.1",
-    "tailwind-merge": "^3.4.0",
-    "zustand": "^5.0.9"
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
@@ -24,8 +25,12 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.0.10",
+    "eslint-config-next": "16.4.6",
     "tailwindcss": "^4",
     "typescript": "^5"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
   }
 }

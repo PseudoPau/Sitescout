@@ -1,0 +1,8 @@
+artifacts/
+demo/
+tests/
+.git/
+.env*
+*.png
+*.zip
+*.tsbuildinfo

@@ -1,28 +1,55 @@
-# SiteScout
+# SiteScout · 小店，先算算
 
-让 AI 辅助你（小白）重新思考实体店的选址决策。  
-*AI-assisted site selection for first-time shop owners.*
+给已有候选铺位、第一次开小店的人，一张地图和一笔能自己改的账。
 
-## 产品想法 / Product concept
+选位置、说想开什么店，先看保本单量、启动资金和假设销量下的月结余。点「怎么算的」调整参数；需要时贴报价、核对租约，或比较两家铺位。当前网页体验已确认，后续以此为基线。
 
-开店选址从预算出发，扣除装修、设备等前期投入，反推可以承受的租金与保本所需客流。通过地图、经营假设和 AI 辅助分析，让选址决策中的条件可以比较和调整。
+## 本地运行
 
-Start with a budget, account for setup costs, and work backward to affordable rent and break-even demand. Explore locations and business assumptions with AI assistance.
-
-## 当前状态 / Status
-
-早期产品探索。已有产品方案与 Next.js 工程骨架，核心计算和 AI 分析仍待实现与验证。
-
-Early-stage exploration with a product brief and Next.js scaffold. The core calculations and AI analysis are pending implementation and validation.
-
-## 本地启动 / Getting started
+需要 Node.js 22.13+。将 `.env.example` 复制为 `.env.local`，填写三个高德配置；缺密钥时仍可手填地址算账。
 
 ```bash
-npm install
-npm run dev
+npm ci
+npm run dev -- --hostname 127.0.0.1 --port 3010
 ```
 
-打开 / Open http://localhost:3000.
+打开 [本地工作台](http://127.0.0.1:3010/)。刷新会清空本页资料；照片只在浏览器预览，暂无 OCR。成本与销量默认值是参考假设，地图样本不换算成真实客流或盈利预测。
 
-产品方案 / Product brief: [docs/project_context.md](docs/project_context.md)
-我们在这儿把所有的功能都先锁定住这个工具不再增加新的功能，但是我们依然会需要调整他的交互我们在这儿把所有的功能都先锁定住这个工具不再增加新的功能，但是我们依然会需要调整他的交互
+## 在线体验与源码下载
+
+GitHub Pages 发布项目介绍和真实地图体验入口，嵌入 Vercel 上的同一工作台。点「试算一家店」可调参数、贴报价、比较两家铺位；点「下载源码」获得同版代码，在本地继续编辑。线上地址以部署成功后的 Pages 输出为准。
+
+```bash
+# 构建静态示例（需要 Python 3；输出 demo/out）
+PAGES_BASE_PATH=/Sitescout SITESCOUT_APP_URL=https://你的部署域名 npm run build:demo
+```
+
+真实地图工作台部署到 Vercel：导入本仓库，选择 `codex/pages-vercel-release` 分支，保留默认 Next.js 构建。三个高德配置放在项目 Settings → Environment Variables，重新部署后生效；无需 AI Key。详细步骤见[部署说明](docs/deployment.md)。
+
+## 工程检查
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+# 本地服务运行后
+npm run test:api
+```
+
+网页、服务端与 [Skill](skills/sitescout/SKILL.md) 共用确定性计算内核。Skill 输入示例：
+
+```bash
+npm run skill:evaluate -- examples/evaluation-input.json
+```
+
+## 文档
+
+- [产品目标](docs/product-plan.md)
+- [当前流程、体验与文案](docs/experience-guide.md)
+- [架构与接口](docs/architecture.md)
+- [需求调研依据](docs/pre-develop.md)
+- [里程碑与下一步](docs/milestones.md)
+- [交付状态与清理记录](docs/release-map-analysis.md)
+
+旧评审源码、过期规划和原型已退出主线，本地归档位于 `artifacts/archive/`，不作为现行需求。

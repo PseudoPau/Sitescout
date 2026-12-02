@@ -1,26 +1,290 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
+@layer base {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --sc-paper: #ffffff;
+    --sc-ink: #1c221d;
+    --sc-muted: #646960;
+    --sc-line: #e4e4dc;
+    --sc-soft: #f6f6f1;
+    --sc-green: #2c5b40;
+    --sc-green-hover: #224832;
+    --sc-green-tint: #e8f0e6;
+    --sc-ochre: #b87b24;
+    --sc-ochre-tint: #f8f1e4;
+    --sc-red: #b42318;
+    --sc-red-tint: #fef3f2;
+    --sc-amber: #8a5314;
+    --sc-amber-tint: #fef6e7;
+    color-scheme: light;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+  }
+
+  body {
+    color: var(--sc-ink);
+    background: #efeeea;
+    font-family:
+      "Plus Jakarta Sans",
+      "Noto Sans SC",
+      -apple-system,
+      BlinkMacSystemFont,
+      "PingFang SC",
+      "Microsoft YaHei",
+      sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .font-mono-num {
+    font-family: "JetBrains Mono", "Plus Jakarta Sans", monospace;
+    font-variant-numeric: tabular-nums;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Custom accessible range slider */
+input[type="range"].sc-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].sc-slider::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+input[type="range"].sc-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #2c5b40;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 1px 6px rgba(24, 53, 30, 0.28);
+  margin-top: -7px;
+  transition: transform 0.12s ease;
+}
+
+input[type="range"].sc-slider:hover::-webkit-slider-thumb,
+input[type="range"].sc-slider:active::-webkit-slider-thumb {
+  transform: scale(1.1);
+}
+
+input[type="range"].sc-slider::-moz-range-track {
+  height: 8px;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+input[type="range"].sc-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #2c5b40;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 1px 6px rgba(24, 53, 30, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* 实际地图层；工作台排版由新版组件控制。 */
+.workspace {
+  position: relative;
+  isolation: isolate;
+}
+.map-shell,
+.real-map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.picking .real-map,
+.picking .amap-maps {
+  cursor: crosshair !important;
+}
+.map-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+  color: #646960;
+  background: #efeeea;
+}
+.map-fallback button {
+  padding: 10px 16px;
+  border: 1px solid #d4d9ce;
+  border-radius: 12px;
+  background: white;
+  min-height: 44px;
+}
+.map-status {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  max-width: calc(100% - 12px);
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #ffffffdb;
+  color: #646960;
+  font-size: 12px;
+  pointer-events: none;
+}
+.fallback-symbol {
+  font-size: 64px;
+}
+.map-marker {
+  position: relative;
+}
+.pin-button {
+  min-height: 44px;
+  min-width: 56px;
+  border-radius: 22px;
+  padding: 8px 12px;
+  background: white;
+  border: 2px solid #cdd4c8;
+  color: #646960;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 3px 10px #20282022;
+  cursor: pointer;
+}
+.selected .pin-button,
+.compared .pin-button {
+  background: #2c5b40;
+  border-color: white;
+  color: white;
+}
+.second.compared .pin-button,
+.second.selected .pin-button {
+  background: #b87b24;
+}
+.selected .pin-button {
+  outline: 2px solid #aac0a0;
+  outline-offset: 2px;
+}
+.pin-actions {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  padding: 4px;
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 4px 20px #20282022;
+  white-space: nowrap;
+}
+.map-marker.open .pin-actions {
+  display: flex;
+}
+.pin-actions button {
+  min-height: 44px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  color: #2c5b40;
+  font-size: 12px;
+  cursor: pointer;
+}
+.pin-actions button:hover {
+  background: #e8f0e6;
+}
+.place-marker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 3px 6px;
+  color: #62745e;
+  font-size: 12px;
+  white-space: nowrap;
+  text-shadow:
+    0 0 3px white,
+    0 0 3px white;
+  cursor: pointer;
+}
+.place-marker::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #7d9178;
+  box-shadow: 0 0 0 2px white;
+}
+.place-marker.peer {
+  color: #9b6a23;
+}
+.place-marker.peer::before {
+  background: #c58e31;
+}
+button,
+summary {
+  cursor: pointer;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid #2c5b40;
+  outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+  .map-status {
+    bottom: 2px;
+    font-size: 12px;
+  }
+}
+.place-marker {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  justify-content: center;
+}
+.place-label {
+  position: absolute;
+  left: 23px;
+  top: 6px;
+  display: block;
+  max-width: 138px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 20px;
+  pointer-events: none;
+}
+
+.sc-audience-select {
+  font-size: 14px;
 }

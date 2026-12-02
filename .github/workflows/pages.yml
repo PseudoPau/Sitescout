@@ -1,0 +1,43 @@
+name: Pages example
+on:
+  push:
+    branches: [codex/pages-vercel-release]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.13
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - uses: actions/configure-pages@v5
+      - run: npm run build:demo
+        env:
+          PAGES_BASE_PATH: /${{ github.event.repository.name }}
+          SITESCOUT_APP_URL: ${{ vars.SITESCOUT_APP_URL }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: demo/out
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish
+        id: deployment
+        uses: actions/deploy-pages@v4
