@@ -1,5 +1,7 @@
 # 部署与本地编辑
 
+项目说明：[GitHub Pages](https://pseudopau.github.io/Sitescout/)；真实地图：[Vercel](https://sitescout-chi.vercel.app)。
+
 ## GitHub Pages：默认展示入口
 
 - 内容：项目介绍、真实地图互动体验、同版源码 ZIP。
