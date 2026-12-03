@@ -19,12 +19,13 @@ const researchCss = `
 .research-table th:last-child,.research-table td:last-child{padding-right:0}
 .research-table tbody tr:last-child>*{border-bottom:1px solid var(--ink)}
 .source-group{display:grid;grid-template-columns:180px minmax(0,1fr);gap:24px;padding:20px 0;border-bottom:1px solid var(--line)}
-.source-group h3{font-size:18px;font-weight:500;margin:0 0 8px;line-height:1.4}.source-group header p{font-size:11px;line-height:1.7;color:var(--muted);margin:8px 0}
+.source-group h3{font-size:18px;font-weight:500;margin:0;line-height:1.4}
+.source-archive{margin:20px 0 0}.source-archive .source-list{padding:12px 0 6px}
 .source-list{list-style:none;margin:0;padding:0}.source-list li+li{margin-top:16px}
 .source-meta{display:block;font:10px/1.6 monospace;color:var(--muted);margin-bottom:3px}
 .source-list a{font-size:14px;line-height:1.65;color:var(--blue);overflow-wrap:anywhere}.source-list p{font-size:12px;line-height:1.7;margin:4px 0 0;color:var(--muted)}
 @media(max-width:1000px){.research-figure,.research-sources{grid-column:3/-1}.source-group{grid-template-columns:150px minmax(0,1fr);gap:20px}}
-@media(max-width:650px){.research-figure,.research-sources{grid-column:1/-1;margin-top:24px}.research-table{min-width:640px}.research-scroll-hint{display:block;font-size:11px;color:var(--muted);margin:6px 0}.source-group{grid-template-columns:1fr;gap:12px}.source-group header p{margin:4px 0}.origin-archive{max-width:360px}}
+@media(max-width:650px){.research-figure,.research-sources{grid-column:1/-1;margin-top:24px}.research-table{min-width:640px}.research-scroll-hint{display:block;font-size:11px;color:var(--muted);margin:6px 0}.source-group{grid-template-columns:1fr;gap:12px}.origin-archive{max-width:360px}}
 @media(min-width:651px){.research-scroll-hint{display:none}}
 `;
 
@@ -63,42 +64,50 @@ const researchFigures = `
 
 const publicSources = [
   {
-    title: "原稿已列来源", label: "ORIGINAL REFERENCES", note: "保留作者修订稿中已列出的三条链接，补齐标题与阅读用途。",
+    title: "补充 / 开店实践", label: "SUPPLEMENT / FIELD NOTES",
     items: [
-      { meta: "开店求助 / V2EX / 2023-10-24", title: "30W 左右的本金，开什么店比较好", url: "https://cn.v2ex.com/t/984574", use: "阅读用途：有限本金下的开店选择、人工投入与前期费用讨论。论坛个人经验不能直接推算普遍成功率。" },
-      { meta: "店主经历 / 开菠萝财经 · 界面 JMedia / 2022-02-07", title: "辞职开店的年轻人：3个月开倒一家店；半年亏掉18万", url: "https://www.jiemian.com/article/7080154.html", use: "阅读用途：从不同店主的开关店经历中，梳理理想预期与日常经营之间的落差。" },
-      { meta: "关店与转让 / 第一财经 / 2023-11-16", title: "微观餐饮｜三折转让店铺仍无人接盘，餐饮老板亏损退场", url: "https://www.yicai.com/news/101905719.html", use: "阅读用途：理解转让折价、持续租金压力与退出时的资金损失。" },
+      { meta: "加盟与选址 / V2EX · dongsuo / 2026-06-18", title: "最近尝试开奶茶店，分享一下经历", url: "https://origin.v2ex.com/t/1221275", use: "阅读用途：从加盟申请、选址被拒到咨询同行，梳理开店构想落地时需要补齐的信息。与下篇为同一作者的系列记录。" },
+      { meta: "租金与保本 / V2EX · dongsuo / 2026-08-05", title: "开奶茶店经历（四）", url: "https://v2ex.com/t/1232279", use: "阅读用途：对照商圈位置、人工、房租与前期投入，理解有营业额与能够保本之间的差别。延续上篇的看铺过程，非独立访谈样本。" },
     ],
   },
   {
-    title: "补充 / 开店讨论", label: "SUPPLEMENT / FORUMS", note: "本轮新补充的公开讨论。用于拓宽问题清单，不计入本项目访谈样本。",
+    title: "补充 / 开店讨论", label: "SUPPLEMENT / FORUMS",
     items: [
-      { meta: "开店意向 / V2EX / 2024-05-16", title: "想开咖啡店求骂醒", url: "https://v2ex.com/t/1041377", use: "阅读用途：观察兴趣、副业意向与回本预期，如何在讨论与实地询问后发生变化。" },
-      { meta: "经营构想 / V2EX / 2024-07-18", title: "开一个失业者的咖啡馆怎么样？", url: "https://v2ex.com/t/1058426?p=1", use: "阅读用途：对照目标客群、定价、空间使用与运营投入之间的关系。帖中构想不等于实际经营结果。" },
+      { meta: "一人店构想 / V2EX / 2025-11-09", title: "在深圳开个兰州牛肉面店可行么", url: "https://v2ex.com/t/1171510", use: "阅读用途：观察首次开店者如何估算房租、二手设备与试错投入；讨论中的预算仍需实地询价。" },
+      { meta: "经营者答疑 / V2EX / 2025-07-20", title: "程序员转行从事餐饮业近十年，有问必答。", url: "https://v2ex.com/t/1146449", use: "阅读用途：参考经营者对选品、用工、租金与净利润的拆账方式。帖中经验与条款观点属于个人陈述，不能直接套用。" },
     ],
   },
   {
-    title: "补充 / 店主与成本", label: "SUPPLEMENT / CASES", note: "本轮新补充的公开报道。保留原发布者和转载平台信息，个案中的成本不作为默认参数。",
+    title: "补充 / 店主与成本", label: "SUPPLEMENT / CASES",
     items: [
-      { meta: "县城店主 / 中新经纬 · 澎湃转载 / 2023-01-27", title: "在小县城开咖啡店的年轻人，如何赚钱？", url: "https://www.thepaper.cn/newsDetail_forward_21694650", use: "阅读用途：比较不同店主在租金、客流与经营方式上的差异，避免把单一盈利故事当作普遍模型。" },
-      { meta: "经营成本 / 经济观察报 · 澎湃号转载 / 2022-03-14", title: "上海的“coffee time”：爷叔阿姨是基底，“中式咖啡”等上位", url: "https://www.thepaper.cn/newsDetail_forward_17122185", use: "阅读用途：拆看人工、房租与每日销量之间的关系，以及客群和门店定位的影响。" },
-      { meta: "关店案例 / 红餐网 · 澎湃号 / 2023-11-01", title: "倒闭超4万家、最短存活2个月，咖啡馆“大洗牌”开始了", url: "https://m.thepaper.cn/newsDetail_forward_25126128", use: "阅读用途：关注高租金与前期投入下的经营压力。标题中的数字属于报道当期口径，不代表当前市场或单店风险。" },
+      { meta: "经营回顾 / 红餐网 · 界面 JMedia / 2026-02-04", title: "关店、换血、死守、重启……2025餐饮众生相", url: "https://www.jiemian.com/article/13974387.html", use: "阅读用途：比较不同经营者面对租金、团队成本与模式变化时的取舍。文章发表于 2026 年，回顾的是 2025 年经历。" },
+      { meta: "营收与租金 / 咖门 · 界面 JMedia / 2025-01-10", title: "“日营业额349，房租6000”，我是关店还是再熬一熬？", url: "https://www.jiemian.com/article/12232164.html", use: "阅读用途：观察咖啡小店在销量下滑、原料成本与固定租金之间，如何考虑继续经营或退出。" },
+      { meta: "用工与盈亏 / 红餐网 · 界面 JMedia / 2025-01-23", title: "一年亏了300多万，我还想继续干餐饮", url: "https://www.jiemian.com/article/12284791.html", use: "阅读用途：拆看多店经营者在人工、营收门槛与关店损失上的压力；个案金额不作为本产品的默认成本。" },
     ],
   },
   {
-    title: "补充 / 行业研究", label: "SUPPLEMENT / INDUSTRY", note: "本轮新补充的行业背景。行业统计与预测不替代具体铺位的蹲点、询价和核实。",
+    title: "补充 / 行业研究", label: "SUPPLEMENT / INDUSTRY",
     items: [
+      { meta: "茶饮行业 / 经济日报 · 新华网转载 / 2026-10-26", title: "新茶饮加速解锁新场景", url: "https://www.xinhuanet.com/food/20261026/cee25f4a05e64c17983521751aec1b45/c.html", use: "阅读用途：了解茶饮门店进入存量竞争后，品类扩展、运营效率与供应链变化。文中引用行业白皮书，链接为报道全文。" },
+      { meta: "咖啡报告发布信息 / 上海市政府合作交流办公室 / 2026-05-13", title: "2026上海国际咖啡文化节在北外滩开幕", url: "https://hzjl.sh.gov.cn/n1305/20260513/6e25c92b2181484ca3d59231fea38097.html", use: "阅读用途：核对《2026中国城市咖啡发展报告》的发布信息与产业、门店规模背景；链接为官方发布报道，统计主要对应 2025 年。" },
       { meta: "餐饮行业 / 美团研究院 / 2025-06-12", title: "中国餐饮年度观察和大数据2025：从竞价到竞质的行业变革", url: "https://mri.meituan.com/research/report?typeCodeOne=3", use: "阅读用途：了解餐饮经营与竞争变化；链接为发布方报告目录，可按完整标题查阅。" },
-      { meta: "咖啡行业 / 艾瑞咨询 / 2022-07-21", title: "2022年中国现磨咖啡行业研究报告", url: "https://report.iresearch.cn/report/202207/4032.shtml", use: "阅读用途：参考产业链、成本结构与门店模式的分析框架；报告中的历史预测不视为已实现数据。" },
     ],
   },
 ];
 
+// Keep the author's previously documented references separate from newly collected material.
+const archivedSources = [
+  { meta: "V2EX / 2023-10-24", title: "30W 左右的本金，开什么店比较好", url: "https://cn.v2ex.com/t/984574" },
+  { meta: "开菠萝财经 · 界面 JMedia / 2022-02-07", title: "辞职开店的年轻人：3个月开倒一家店；半年亏掉18万", url: "https://www.jiemian.com/article/7080154.html" },
+  { meta: "第一财经 / 2023-11-16", title: "微观餐饮｜三折转让店铺仍无人接盘，餐饮老板亏损退场", url: "https://www.yicai.com/news/101905719.html" },
+];
+
 const researchSources = `
 <section class="research-sources" id="research-sources" aria-labelledby="sources-heading">
-  <div class="figurehead"><span id="sources-heading">资料索引 / 公开背景材料</span><span>原稿来源 + 本轮补充</span></div>
-  <p class="research-note">公开材料仅作背景补充，非本项目访谈原文。下列清单按来源沿革与议题分组；本轮新增参考不追溯为早期调研证据，也不用于证明产品效果。各条标出阅读用途，便于回到原文核对。</p>
-  ${publicSources.map(group => `<section class="source-group"><header><span class="tag">${group.label}</span><h3>${group.title}</h3><p>${group.note}</p></header><ul class="source-list">${group.items.map(item => `<li><span class="source-meta">${item.meta}</span><a href="${item.url}" target="_blank" rel="noopener noreferrer">${item.title} ↗</a><p>${item.use}</p></li>`).join("")}</ul></section>`).join("\n")}
+  <div class="figurehead"><span id="sources-heading">资料索引 / 公开背景材料</span><span>2025—2026</span></div>
+  <p class="research-note">公开材料仅作背景补充，非本项目访谈原文。新增参考不追溯为早期调研证据；个案与行业数据不直接作为测算参数。</p>
+  ${publicSources.map(group => `<section class="source-group"><header><span class="tag">${group.label}</span><h3>${group.title}</h3></header><ul class="source-list">${group.items.map(item => `<li><span class="source-meta">${item.meta}</span><a href="${item.url}" target="_blank" rel="noopener noreferrer">${item.title} ↗</a><p>${item.use}</p></li>`).join("")}</ul></section>`).join("\n")}
+  <details class="quote-detail source-archive"><summary>早期资料存档 / 原稿已列来源 · 2022—2023</summary><ul class="source-list">${archivedSources.map(item => `<li><span class="source-meta">${item.meta}</span><a href="${item.url}" target="_blank" rel="noopener noreferrer">${item.title} ↗</a></li>`).join("")}</ul></details>
 </section>`;
 
 const originArchive = `<figure class="origin-archive"><span class="tag">REF 01.1 / 开发存档</span><a href="${process.env.NEXT_PUBLIC_DEMO_BASE || ""}/sitescout-v1-dev.webp" target="_blank" rel="noopener noreferrer" aria-label="查看 SiteScout 1.0 微信开发者工具截图原图"><img src="${process.env.NEXT_PUBLIC_DEMO_BASE || ""}/sitescout-v1-dev.webp" width="1578" height="1580" loading="lazy" alt="SiteScout 1.0 微信开发者工具截图：左侧为智能选址分析报告，右侧为小程序项目与代码"/></a><figcaption>SiteScout 1.0 开发中 / 作者提供的微信开发者工具截图。点击查看原图；图中评分是旧版界面内容。</figcaption></figure>`;
