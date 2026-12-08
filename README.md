@@ -3,6 +3,8 @@
 让 AI 辅助你（小白）重新思考实体店的选址决策。  
 *AI-assisted site selection for first-time shop owners.*
 
+[项目介绍与体验 / Project site and demo](https://pseudopau.github.io/Sitescout/) · [发布版源码 / Release source](https://github.com/PseudoPau/Sitescout/tree/codex/pages-vercel-release) · [Atlas](https://pseudopau.github.io/Atlas/)
+
 ## 产品想法 / Product concept
 
 开店选址从预算出发，扣除装修、设备等前期投入，反推可以承受的租金与保本所需客流。通过地图、经营假设和 AI 辅助分析，让选址决策中的条件可以比较和调整。
