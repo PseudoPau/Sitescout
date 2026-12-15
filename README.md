@@ -1,6 +1,6 @@
 # SiteScout · 小店，先算算
 
-给已有候选铺位、第一次开小店的人，一张地图和一笔能自己改的账。
+面向首次开店者的选址与商业决策工具。给已有候选铺位、第一次开小店的人，一张地图和一笔能自己改的账。
 
 [项目说明与体验](https://pseudopau.github.io/Sitescout/) · [真实地图工作台](https://sitescout-chi.vercel.app) · [下载源码](https://pseudopau.github.io/Sitescout/sitescout-source.zip)
 
