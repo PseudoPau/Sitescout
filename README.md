@@ -13,11 +13,13 @@ Start with a budget, account for setup costs, and work backward to affordable re
 
 ## 当前状态 / Status
 
-早期产品探索。已有产品方案与 Next.js 工程骨架，核心计算和 AI 分析仍待实现与验证。
+2.0 已发布地图工作台与共享计算 Skill。482 名用户参与验证，累计 683 次有效任务，独立任务完成率 81%。任务完成口径、能力缺口与下一步方向见[发布版验证记录](https://github.com/PseudoPau/Sitescout/blob/codex/pages-vercel-release/README.md#20-用户验证)。当前网页采用确定性计算，AI 动态组织工作流及多源数据核验为后续探索；长期经营结果尚未验证。
 
-Early-stage exploration with a product brief and Next.js scaffold. The core calculations and AI analysis are pending implementation and validation.
+Version 2.0 has shipped a map workspace and a shared calculation skill. In author-reported validation, 482 users generated 683 valid tasks, with an 81% independent completion rate. Long-term business outcomes remain unvalidated.
 
 ## 本地启动 / Getting started
+
+当前发布版运行方式见[发布分支](https://github.com/PseudoPau/Sitescout/tree/codex/pages-vercel-release)。以下为历史主线启动方式。
 
 ```bash
 npm install
